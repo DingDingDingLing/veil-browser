@@ -64,8 +64,9 @@ macOS / Linux：
 仓库不包含任何真实 keystore。请生成自己的密钥：
 
 ```powershell
+New-Item -ItemType Directory -Force keystore
 keytool -genkeypair -v `
-  -keystore veilbrowser.p12 `
+  -keystore keystore\veilbrowser.p12 `
   -alias veilbrowser `
   -keyalg RSA -keysize 2048 -validity 10000 `
   -storetype PKCS12
@@ -78,7 +79,7 @@ Copy-Item .\keystore.properties.example .\keystore.properties
 ```
 
 ```properties
-storeFile=../key/veilbrowser.p12
+storeFile=keystore/veilbrowser.p12
 storePassword=YOUR_STORE_PASSWORD
 keyAlias=veilbrowser
 keyPassword=YOUR_KEY_PASSWORD

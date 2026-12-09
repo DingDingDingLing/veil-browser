@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
-def signingStoreFile = keystoreProperties['storeFile'] ?: '../key/key'
+def signingStoreFile = keystoreProperties['storeFile'] ?: 'keystore/veilbrowser.p12'
 def signingStorePassword = keystoreProperties['storePassword'] ?: System.getenv('SB_STORE_PASSWORD')
 def signingKeyAlias = keystoreProperties['keyAlias'] ?: System.getenv('SB_KEY_ALIAS')
 def signingKeyPassword = keystoreProperties['keyPassword'] ?: System.getenv('SB_KEY_PASSWORD')
