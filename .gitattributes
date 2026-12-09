@@ -1,0 +1,12 @@
+* text=auto
+*.java text
+*.gradle text
+*.xml text
+*.md text
+*.properties text
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.apk binary
+*.aab binary

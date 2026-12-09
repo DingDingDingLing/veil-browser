@@ -21,6 +21,18 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
 - GitHub（**Private**）：<https://github.com/DingDingDingLing/veil-browser>
 - 默认保持私有；只有项目所有者明确同意后才改为公开。
 
+### 仓库边界
+
+Git **只跟踪**源码、资源、文档、Gradle Wrapper、备份脚本和 `test-web/` 安全测试工具。
+
+不进入仓库的内容：
+
+- `dist/` 下的 APK/AAB
+- `_local/`、`_backups/`、`build/`、`.gradle/`、`.idea/`
+- `local.properties`、`keystore.properties`、`*.jks`、`*.p12`、`SIGNING.txt`
+- 日志、`test-web/test-results.log`、`test-web/*.xml`
+- SDK/模拟器数据、AndResGuard 旧配置（已移到本地 `_local/`）
+
 ## 主要功能
 
 | 模块 | 说明 |
@@ -112,11 +124,10 @@ VeilBrowser/
 │   ├── KNOWN_ISSUES.md              # 已识别的问题与改进路线
 │   └── screenshots/                 # 设置页截图
 ├── test-web/                        # 本地恶意网页安全测试实验室
-├── dist/                            # 预编译 APK（不参与源码构建）
+├── dist/                            # 本地 APK 归档（已忽略，不提交）
 ├── gradle/wrapper/                  # Gradle Wrapper（jar 已补齐）
 ├── tools/
-│   ├── andresguard/                 # 旧的资源混淆配置（当前未接入 Gradle）
-│   └── backup.ps1                   # 改代码前的备份脚本
+│   └── backup.ps1                   # 改代码前的备份脚本（默认写到 ../_backups）
 ├── build.gradle                     # 根构建脚本
 ├── settings.gradle
 ├── gradle.properties
@@ -196,9 +207,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\backup.ps1 -Label before-xxx
 - 改名前的历史备份仍以 `SecBrowser_` 开头，例如
   `F:\apk\_backups\SecBrowser_20261208_185948_pre_cleanup.zip`
 
-## 预编译产物
+## 本地预编译产物（未跟踪）
 
-`dist/` 中保留了历史 APK，便于对比和回滚（文件名沿用改名前的 `SecBrowser`）：
+`dist/` 只用于本地归档，已被 `.gitignore` 排除；其中保留了历史 APK（文件名沿用改名前的 `SecBrowser`）：
 
 - `SecBrowser-1.0-release.apk`：2026-10-09 的旧 release 包（旧签名）
 - `SecBrowser-1.0-debug-20261130.apk`：2026-11-30 的旧 debug 包

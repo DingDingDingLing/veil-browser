@@ -2,7 +2,7 @@
 param(
     [string]$Label = 'change',
     [string]$ProjectRoot = '',
-    [string]$BackupRoot = 'F:\apk\_backups',
+    [string]$BackupRoot = '',
     [switch]$IncludeDist
 )
 
@@ -16,6 +16,9 @@ if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
 }
 
 $project = (Resolve-Path -LiteralPath $ProjectRoot).Path
+if ([string]::IsNullOrWhiteSpace($BackupRoot)) {
+    $BackupRoot = Join-Path (Split-Path -Parent $project) '_backups'
+}
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $safeLabel = ($Label -replace '[^\w\-\.]+', '-').Trim('-')
 if ([string]::IsNullOrWhiteSpace($safeLabel)) {

@@ -19,11 +19,14 @@ keystore.properties
 *.p12
 *.pfx
 
-# Release artifacts
-dist/*.apk
-dist/*.aab
-dist/*.ap_
-dist/*.zip
+# Release / local artifacts
+dist/
+_local/
+_backups/
+tools/andresguard/
+*.apk
+*.aab
+*.ap_
 
 # OS / editor noise
 .DS_Store
@@ -32,6 +35,7 @@ Thumbs.db
 
 # Local backup archives
 *.zip
+*.7z
 
 # Security test lab runtime artifacts
 test-web/*.log
