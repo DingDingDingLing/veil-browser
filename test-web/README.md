@@ -23,7 +23,7 @@ python server.py
 ```powershell
 adb reverse tcp:8080 tcp:8080
 adb reverse tcp:8081 tcp:8081
-adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?autorun=1" com.secbrowser.app
+adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?autorun=1" -n com.secbrowser.app/.MainActivity
 ```
 
 - `adb reverse` 让手机的 `localhost` 指向电脑上的测试服务器。

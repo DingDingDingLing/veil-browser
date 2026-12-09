@@ -76,16 +76,17 @@ Android（模拟器或真机）：
 ```powershell
 adb reverse tcp:8080 tcp:8080
 adb reverse tcp:8081 tcp:8081
-adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?autorun=1" com.secbrowser.app
+adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?autorun=1" -n com.secbrowser.app/.MainActivity
 ```
 
 2026-12-09 在当前实现上的验证结果：
 
 - 拦截：innerHTML/SVG/insertAdjacentHTML、eval/Function/setTimeout(string)、
-  WebRTC、Service Worker、window.open、history 刷屏、sendBeacon、WebSocket 构造（关闭协议时）
+  WebRTC、Service Worker、window.open、history 刷屏、sendBeacon
 - 伪装/拦截：摄像头/麦克风、`enumerateDevices`、剪贴板读写（伪装模式）
 - 已修复：SSRF/CORS、srcdoc iframe、data: iframe、POST 页面、CSP 头丢失、sendBeacon
-- 仍需关注：WebSocket 默认按协议放行（由设置控制）、剪贴板真实内容验证需设备侧配合
+- 仍需关注：WebSocket 默认按协议放行（由设置控制，关闭 WS/WSS 或总开关后拦截）、
+  剪贴板真实内容验证需设备侧配合
 
 完整测试说明见 `test-web/README.md`。
 
