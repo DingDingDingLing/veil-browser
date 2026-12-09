@@ -5,39 +5,6 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
 - **网页行为防护**：剪贴板、摄像头、麦克风、文件上传、跳转、返回键劫持、XSS、PCDN 盗用。
 - **APK 下载与检测**：只允许下载 APK 到应用私有目录，下载完成后做权限、组件、资源、DEX 静态检测。
 - **隐私保护**：无痕浏览、禁止截屏、进入应用静音、可选伪装素材。
-- **本地运行**：没有账号、没有云端上传，所有规则和日志都在本机。
-
-> 命名说明：产品名从 `SecBrowser` 调整为 `VeilBrowser`（中文显示名「隐幕浏览器」）。
-> 为兼容已安装用户，`applicationId` 仍为 `com.secbrowser.app`，运行期数据目录
-> `/storage/emulated/0/secbrowser/` 也保持不变，后续如需彻底改名会单独做数据迁移。
-
-> 当前状态：目录、构建配置、产品命名已整理；设置页已按 6 个分类重构；
-> 防护注入已迁移到 WebView `document-start`，覆盖 POST/iframe/srcdoc/data:；
-> 协议控制已扩展到「网页协议 + 外部应用协议」。
-> 已知问题与验证记录见 `docs/KNOWN_ISSUES.md`。
-
-## 仓库
-
-- GitHub（**Private**）：<https://github.com/DingDingDingLing/veil-browser>
-- 默认保持私有；只有项目所有者明确同意后才改为公开。
-
-### 仓库边界
-
-Git **只跟踪**：
-
-- `app/` 源码与资源
-- `build.gradle`、`settings.gradle`、`gradle.properties`、Gradle Wrapper
-- `docs/`、`README.md`、`CHANGELOG.md`、`CONTRIBUTORS.md`
-- `keystore.properties.example`（签名模板，不含真实密码）
-
-不进入仓库：APK/AAB、`dist/`、`_local/`、`_backups/`、`build/`、`.gradle/`、`.idea/`、`local.properties`、真实 keystore/密码、日志、截图、内部测试页、SDK/模拟器数据。
-
-## Contributors
-
-- **DingDingDingLing** — 项目所有者
-- **Cline** — AI coding assistant（实现、重构、安全测试与文档）
-
-详见 `CONTRIBUTORS.md`。
 
 ## 主要功能
 
@@ -72,21 +39,6 @@ Git **只跟踪**：
   只允许指定来源站点触发，目标必须是 HTTPS。
 
 详细说明见 `docs/SETTINGS.md` 和 `docs/CUSTOM_PROTOCOLS.md`。
-
-## 安全验证摘要（2026-12-09）
-
-内部测试页与自动化脚本不随仓库发布。已验证：
-
-- 拦截：innerHTML/SVG/insertAdjacentHTML、eval/Function/setTimeout(string)、WebRTC、Service Worker、window.open、history 刷屏、sendBeacon；
-- 伪装/拦截：摄像头/麦克风、`enumerateDevices`、剪贴板读写；
-- 修复：SSRF/CORS、srcdoc iframe、data: iframe、POST 页面、CSP 头丢失、sendBeacon；
-- 剩余风险见 `docs/KNOWN_ISSUES.md`，性能/内存数据见 `docs/PERFORMANCE.md`。
-
-## 性能与内存
-
-1.2.1 做了 guard 重建缓存、日志异步落盘、下载页去轮询、背景降帧、
-WebView 销毁清理和 APK 扫描 BMH 优化。模拟器对比与内存稳定性数据见
-`docs/PERFORMANCE.md`。
 
 ## 工程结构
 
@@ -135,19 +87,3 @@ VeilBrowser/
 # 发布包
 .\gradlew.bat assembleRelease
 ```
-
-发布签名是可选的：
-
-- 复制 `keystore.properties.example` 为 `keystore.properties`，填写密码和 alias；
-- 或使用 `SB_STORE_PASSWORD` / `SB_KEY_ALIAS` / `SB_KEY_PASSWORD` 环境变量；
-- 不提供凭据时仍可构建未签名 release APK；
-- keystore 和 `keystore.properties` 不要提交到仓库。
-
-仓库不包含任何预编译 APK，请自行构建；`dist/` 只用于本地归档。
-
-## 版本
-
-- applicationId：`com.secbrowser.app`
-- versionName：`1.0`
-- versionCode：`1`
-- minSdk 21 / targetSdk 34 / compileSdk 34
