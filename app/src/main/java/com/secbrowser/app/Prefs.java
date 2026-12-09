@@ -58,6 +58,15 @@ public class Prefs {
     public static final String PROTO_WS     = "proto_ws";
     public static final String PROTO_WSS    = "proto_wss";
 
+    // 外部应用协议（默认关闭，开启后仍需用户确认）
+    public static final String PROTO_FTP    = "proto_ftp";
+    public static final String PROTO_TEL    = "proto_tel";
+    public static final String PROTO_MAILTO = "proto_mailto";
+    public static final String PROTO_SMS    = "proto_sms";
+    public static final String PROTO_GEO    = "proto_geo";
+    public static final String PROTO_MARKET = "proto_market";
+    public static final String PROTO_INTENT = "proto_intent";
+
     public static SharedPreferences get(Context ctx) {
         return ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }

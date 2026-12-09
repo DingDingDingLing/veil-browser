@@ -261,8 +261,8 @@ public final class JsGuard {
         "              if (navigator.mediaDevices.enumerateDevices) {" +
         "                Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', {" +
         "                  value: function(){ return Promise.resolve([" +
-        "                    {kind:'videoinput', deviceId:'sb-cam', groupId:'sb', label:'SecBrowser Camera'}," +
-        "                    {kind:'audioinput', deviceId:'sb-mic', groupId:'sb', label:'SecBrowser Microphone'}" +
+        "                    {kind:'videoinput', deviceId:'sb-cam', groupId:'sb', label:'Camera'}," +
+        "                    {kind:'audioinput', deviceId:'sb-mic', groupId:'sb', label:'Microphone'}" +
         "                  ]); }, configurable: false });" +
         "              }" +
         "            } catch(e){}" +
@@ -865,8 +865,8 @@ public final class JsGuard {
         "      } catch(e){}" +
         "    }" +
 
-        // 17.3 WebSocket（协议检查：只有 pWs / pWss 都关掉才拦）
-        "    if (!F.pWs && !F.pWss) {" +
+        // 17.3 WebSocket：ws=true 时全拦；否则按 pWs / pWss 协议分别控制
+        "    if (F.ws || (!F.pWs && !F.pWss)) {" +
         "      try {" +
         "        window.WebSocket = function(){ report('pcdn', 'WebSocket 被拦（协议关闭）'); throw new Error('WebSocket disabled'); };" +
         "        window.WebSocket.CONNECTING = 0;" +

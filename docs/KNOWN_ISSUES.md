@@ -1,6 +1,15 @@
 # 已知问题与改进路线
 
-> 整理阶段只调整了目录、构建配置和文档，**没有修改业务代码**。以下是接手评审时记录的问题，按优先级排列，供后续迭代使用。
+> 本清单记录接手评审时发现的问题与后续迭代状态；已完成项在下方「已修复」中标注。
+> 未完成项按优先级排列，供后续迭代使用。
+
+## 已修复（2026-12-09）
+
+- 白名单绕过协议检查：协议判断已提前到白名单之前。
+- 外部协议全拦：新增 FTP/TEL/MAILTO/SMS/GEO/MARKET/INTENT 开关，开启后仍需二次确认。
+- 日志类型缺失：补充 `external`、`xss`、`pcdn` 映射。
+- 设置页重新分类：隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于。
+- 设置页新增返回按钮，重建时保留滚动位置；新增「关于 VeilBrowser」。
 
 ## P0：安全 / 数据完整性 / 稳定性
 
@@ -51,20 +60,20 @@
 
 ## P1：兼容性 / 体验 / 隐私
 
-1. **白名单绕过协议检查**：`handleNavigation()` 先判断白名单再 `checkProtocol()`，白名单站点可触发 `intent://` 等任意 scheme。
+1. ~~**白名单绕过协议检查**~~：已修复；`handleNavigation()` 现在先判断协议，再判断白名单。
 2. **`target="_blank"` 失效**：`onCreateWindow()` 返回 false，`setSupportMultipleWindows(false)`。
 3. **JS 对话框全部取消**：`alert/confirm/prompt` 直接 `cancel()`，影响登录、删除、支付确认。
-4. **外部协议全拦**：`tel:`、`mailto:`、`intent:` 无法使用，建议按协议开关。
+4. ~~**外部协议全拦**~~：已修复；`tel:`、`mailto:`、`intent:` 等改为按协议开关，默认关闭并二次确认。
 5. **强制静音不恢复**：`MainActivity.muteSoundIfNeeded()` 把设备媒体/系统音量设为 0，退出后不恢复。
 6. **打开素材文件夹失败**：`FakeMediaManager.openFolder()` / `ClipboardFakeManager.openFolder()` 使用 `file://`，Android 7+ 触发 `FileUriExposedException`。
 7. **上传伪装授权**：`onShowFileChooser` 返回 `content://` 时，WebView 渲染进程可能没有读权限。
 8. **无痕与日志冲突**：`IncognitoManager` 强制无缓存/禁用 DOM Storage，但页面 URL 会写入「浏览记录」；DOM Storage 会让不少站点失效。
 9. **JsGuard 兼容性过大**：禁用所有 copy/paste 监听、全局改写 `Object.defineProperty`、`Function` 构造，可能破坏在线文档/编辑器。
 10. **XSS 注入受 CSP 限制**：内联 `<script>` 会被严格 CSP 拦截；`document.write` 只检查第一个参数。
-11. **伪装可被识别**：默认画面写有「摄像头已保护」、`enumerateDevices()` 返回 `SecBrowser Camera`、`window.__sbGuard` 可探测。
+11. **伪装可被识别**：`enumerateDevices()` 仍返回固定假设备名、`window.__sbGuard` 可探测，且 canvas/API 改写痕迹可被检测。
 12. **放行模式仍返回假设备**：`enumerateDevices` 不区分放行；真实 `getUserMedia` 失败时静默回落伪装。
 13. **基础浏览器能力缺失**：没有前进/后退/刷新/主页、标签页、书签、页内查找、非 APK 下载。
-14. **日志类型缺失**：`BlockLog.formatType()` 未映射 `xss`、`pcdn`。
+14. ~~**日志类型缺失**~~：已修复；`BlockLog.formatType()` 已映射 `external`、`xss`、`pcdn`。
 15. **下载页轮询开销**：`DownloadActivity` 500ms 轮询 + Listener 双重刷新，`getItems()` 每行复制列表。
 16. **死代码**：`ApkScanActivity` 已注册但未使用；`ScrollWebView.OnScrollListener` 未使用。
 17. **Manifest 权限风险**：`MANAGE_EXTERNAL_STORAGE`、`REQUEST_INSTALL_PACKAGES`、`usesCleartextTraffic=true` 对上架不友好。

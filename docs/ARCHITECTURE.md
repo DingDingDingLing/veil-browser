@@ -39,7 +39,24 @@ MainActivity (WebView 浏览器)
 
 `onPageFinished()` → `injectGuard()` → `evaluateJavascript(...)`，与早期注入共用同一份脚本，脚本内部用 `window.__sbGuard` 防重复执行。
 
-### 2.3 JsGuard 的层次
+### 2.3 协议控制
+
+`shouldOverrideUrlLoading()` → `handleNavigation()` → `resolveProtocol()`：
+
+| 动作 | 说明 |
+|---|---|
+| `PROTO_BLOCK` | 直接拦截并写入日志 |
+| `PROTO_WEB` | 交给 WebView 加载（http/https） |
+| `PROTO_EXTERNAL` | 弹窗确认后交给外部应用 |
+
+- HTTP/HTTPS 控制主文档导航；WS/WSS 只控制网页内 WebSocket。
+- FTP/TEL/MAILTO/SMS/GEO/MARKET/INTENT 默认关闭，开启后仍需用户确认。
+- `file://`、`content://`、`javascript:`、`data:`、`blob://`、`about:` 始终拦截。
+- 协议判断在白名单之前，域名白名单不会绕过协议开关。
+
+详见 `docs/SETTINGS.md`。
+
+### 2.4 JsGuard 的层次
 
 `JsGuard.SCRIPT` 按层组织：
 
@@ -127,5 +144,9 @@ MainActivity (WebView 浏览器)
 | `DownloadManager.java` | 下载、续传、扫描调度 |
 | `ApkScanner.java` | APK 静态检测 |
 | `DexScanner.java` | DEX 深度检测 |
-| `SettingsActivity.java` | 设置页 |
+| `SettingsActivity.java` | 设置页（6 个分类、协议开关、关于页） |
 | `GlobalApplication.java` | 崩溃捕获、熄屏清理 |
+
+## 8. 设置页结构
+
+设置页按「隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于」六组展示，协议语义与扩展方式见 `docs/SETTINGS.md`。

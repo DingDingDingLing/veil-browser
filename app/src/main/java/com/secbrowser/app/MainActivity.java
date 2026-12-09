@@ -57,6 +57,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
@@ -69,18 +70,22 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean mTopVisible = true;
     private boolean mBottomVisible = true;
+    private boolean mExternalDialogShowing = false;
     private int mTopHiddenX = 0;
     private int mBottomHiddenY = 0;
     private int mKeyboardOffset = 0;
 
     private long mLastTouchTime = 0;
-    private boolean mAllowNextNavigation = false;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
 
     private final List<Long> mJumpAttempts = new ArrayList<Long>();
     private static final long JUMP_WINDOW_MS = 3000;
     private static final int  JUMP_THRESHOLD = 3;
+
+    private static final int PROTO_BLOCK = 0;
+    private static final int PROTO_WEB = 1;
+    private static final int PROTO_EXTERNAL = 2;
 
     private long mLastBackTime = 0;
     private String mLastRecordedUrl = "";
@@ -355,6 +360,7 @@ public class MainActivity extends AppCompatActivity {
 
     // ---------------- 刘海屏安全区 ----------------
 
+    @SuppressLint("NewApi")
     private void applyCutoutMargins() {
         if (Build.VERSION.SDK_INT < 28) return;
         getWindow().getDecorView().setOnApplyWindowInsetsListener(
@@ -902,25 +908,21 @@ public class MainActivity extends AppCompatActivity {
     private boolean handleNavigation(String url) {
         if (url == null) return true;
 
-        if (Prefs.isWhitelisted(this, url)) return false;
-
-        // 协议检查
-        if (!checkProtocol(url)) {
+        // 协议检查必须放在白名单之前：白名单只应跳过网页防护，
+        // 不能绕过协议开关，尤其不能让白名单站点触发 intent:// 等外部应用。
+        int action = resolveProtocol(url);
+        if (action == PROTO_BLOCK) {
             record("jump", "拦截协议: " + shortUrl(url));
             return true;
         }
-
-        // 只放行 http/https
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            return false;
+        if (action == PROTO_EXTERNAL) {
+            showExternalProtocolDialog(url);
+            return true;
         }
 
-        if (mAllowNextNavigation) {
-            mAllowNextNavigation = false;
-            return false;
-        }
+        if (Prefs.isWhitelisted(this, url)) return false;
 
-        String lower = url.toLowerCase();
+        String lower = url.toLowerCase(Locale.US);
         if (lower.endsWith(".apk") || lower.contains(".apk?")) {
             return false;
         }
@@ -950,24 +952,121 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
-    // 协议白名单检查
-    private boolean checkProtocol(String url) {
-        String lower = url.toLowerCase();
+    /**
+     * 返回：
+     * PROTO_BLOCK    - 直接拦截
+     * PROTO_WEB      - 交给 WebView 加载（http/https）
+     * PROTO_EXTERNAL - 用户确认后交给外部应用
+     */
+    private int resolveProtocol(String url) {
+        String lower = url.toLowerCase(Locale.US);
 
         if (lower.startsWith("http://")) {
-            return Prefs.getBool(this, Prefs.PROTO_HTTP, true);
+            return Prefs.getBool(this, Prefs.PROTO_HTTP, true) ? PROTO_WEB : PROTO_BLOCK;
         }
         if (lower.startsWith("https://")) {
-            return Prefs.getBool(this, Prefs.PROTO_HTTPS, true);
+            return Prefs.getBool(this, Prefs.PROTO_HTTPS, true) ? PROTO_WEB : PROTO_BLOCK;
         }
-        if (lower.startsWith("wss://")) {
-            return Prefs.getBool(this, Prefs.PROTO_WSS, true);
+
+        // ws/wss 不能作为主文档加载；WebSocket 本身由 JsGuard 的协议开关控制。
+        if (lower.startsWith("ws://") || lower.startsWith("wss://")) {
+            return PROTO_BLOCK;
         }
-        if (lower.startsWith("ws://")) {
-            return Prefs.getBool(this, Prefs.PROTO_WS, true);
+
+        if (lower.startsWith("ftp://")) {
+            return Prefs.getBool(this, Prefs.PROTO_FTP, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
         }
-        // 其他协议一律拦
-        return false;
+        if (lower.startsWith("tel:")) {
+            return Prefs.getBool(this, Prefs.PROTO_TEL, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+        if (lower.startsWith("mailto:")) {
+            return Prefs.getBool(this, Prefs.PROTO_MAILTO, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+        if (lower.startsWith("sms:") || lower.startsWith("smsto:")) {
+            return Prefs.getBool(this, Prefs.PROTO_SMS, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+        if (lower.startsWith("geo:")) {
+            return Prefs.getBool(this, Prefs.PROTO_GEO, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+        if (lower.startsWith("market://")) {
+            return Prefs.getBool(this, Prefs.PROTO_MARKET, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+        if (lower.startsWith("intent://")) {
+            return Prefs.getBool(this, Prefs.PROTO_INTENT, false) ? PROTO_EXTERNAL : PROTO_BLOCK;
+        }
+
+        // file/content/javascript/data/blob/about 等一律拦截
+        return PROTO_BLOCK;
+    }
+
+    private void showExternalProtocolDialog(final String url) {
+        if (isFinishing()) return;
+        if (mExternalDialogShowing) {
+            record("external", "忽略重复外部协议请求: " + shortUrl(url));
+            return;
+        }
+        mExternalDialogShowing = true;
+
+        String scheme = "";
+        try { scheme = Uri.parse(url).getScheme(); } catch (Throwable ignored) {}
+        final String label = externalSchemeLabel(scheme);
+        new AlertDialog.Builder(this)
+            .setTitle("打开外部应用？")
+            .setMessage("网页请求使用「" + label + "」\n\n" + url +
+                "\n\n仅在确认来源可信时继续。")
+            .setPositiveButton("打开", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    d.dismiss();
+                    openExternalProtocol(url);
+                }
+            })
+            .setNegativeButton("取消", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    d.dismiss();
+                    record("external", "用户取消外部协议: " + shortUrl(url));
+                }
+            })
+            .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override public void onDismiss(DialogInterface d) {
+                    mExternalDialogShowing = false;
+                }
+            })
+            .show();
+    }
+
+    private String externalSchemeLabel(String scheme) {
+        if (scheme == null) return "外部应用";
+        String s = scheme.toLowerCase(Locale.US);
+        if (s.equals("tel")) return "拨号盘";
+        if (s.equals("mailto")) return "邮件应用";
+        if (s.equals("sms") || s.equals("smsto")) return "短信应用";
+        if (s.equals("geo")) return "地图应用";
+        if (s.equals("market")) return "应用商店";
+        if (s.equals("ftp")) return "FTP 链接";
+        if (s.equals("intent")) return "其他应用";
+        return "外部应用";
+    }
+
+    private void openExternalProtocol(String url) {
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme() == null
+                ? "" : uri.getScheme().toLowerCase(Locale.US);
+            Intent intent;
+            if ("intent".equals(scheme)) {
+                intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+            } else if ("tel".equals(scheme)) {
+                intent = new Intent(Intent.ACTION_DIAL, uri);
+            } else {
+                intent = new Intent(Intent.ACTION_VIEW, uri);
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            record("external", "已打开外部协议: " + shortUrl(url));
+        } catch (Throwable t) {
+            Toast.makeText(this, "未找到可处理该协议的应用", Toast.LENGTH_SHORT).show();
+            record("external", "外部协议打开失败: " + shortUrl(url));
+        }
     }
 
     private String shortUrl(String url) {
@@ -998,7 +1097,6 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void onClick(DialogInterface d, int w) {
                     d.dismiss();
-                    mAllowNextNavigation = true;
                     mJumpAttempts.clear();
                     mWebView.loadUrl(url);
                 }
@@ -1056,14 +1154,35 @@ public class MainActivity extends AppCompatActivity {
         if (TextUtils.isEmpty(input)) return;
         input = input.trim();
         String url;
-        if (input.startsWith("http://") || input.startsWith("https://")) {
+        String lowerInput = input.toLowerCase(Locale.US);
+        if (lowerInput.contains("://")
+                || lowerInput.startsWith("tel:")
+                || lowerInput.startsWith("mailto:")
+                || lowerInput.startsWith("sms:")
+                || lowerInput.startsWith("smsto:")
+                || lowerInput.startsWith("geo:")
+                || lowerInput.startsWith("javascript:")
+                || lowerInput.startsWith("data:")
+                || lowerInput.startsWith("file:")
+                || lowerInput.startsWith("content:")) {
             url = input;
         } else if (input.contains(".") && !input.contains(" ")) {
             url = "https://" + input;
         } else {
             url = Prefs.getSearchUrl(this) + Uri.encode(input);
         }
-        mAllowNextNavigation = true;
+
+        int action = resolveProtocol(url);
+        if (action == PROTO_BLOCK) {
+            record("jump", "拦截协议: " + shortUrl(url));
+            Toast.makeText(this, "该协议已被禁用", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (action == PROTO_EXTERNAL) {
+            showExternalProtocolDialog(url);
+            return;
+        }
+
         mJumpAttempts.clear();
         mWebView.loadUrl(url);
     }

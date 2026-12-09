@@ -24,6 +24,7 @@ import java.io.File;
 public class SettingsActivity extends AppCompatActivity {
 
     private LinearLayout mContainer;
+    private ScrollView mScroll;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,19 +38,19 @@ public class SettingsActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
+        mScroll = new ScrollView(this);
+        mScroll.setFillViewport(true);
+        mScroll.setClipToPadding(false);
+        mScroll.setVerticalScrollBarEnabled(false);
 
         mContainer = new LinearLayout(this);
         mContainer.setOrientation(LinearLayout.VERTICAL);
         mContainer.setPadding(dp(16), dp(6), dp(16), dp(28));
-        scroll.addView(mContainer, new ViewGroup.LayoutParams(
+        mScroll.addView(mContainer, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(scroll, new FrameLayout.LayoutParams(
+        root.addView(mScroll, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -60,32 +61,10 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void buildAll() {
-        // ==================== 顶部标题 ====================
-        TextView title = new TextView(this);
-        title.setText("设置");
-        title.setTextSize(26);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setTextColor(0xFF101C33);
-        title.setLetterSpacing(0.02f);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-        tlp.leftMargin = dp(4);
-        tlp.topMargin = dp(14);
-        title.setLayoutParams(tlp);
-        mContainer.addView(title);
+        addHeader();
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("VeilBrowser · 隐私防护 · 本地运行");
-        subtitle.setTextSize(12);
-        subtitle.setTextColor(0xFF7F8DA6);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.leftMargin = dp(5);
-        slp.topMargin = dp(4);
-        slp.bottomMargin = dp(4);
-        subtitle.setLayoutParams(slp);
-        mContainer.addView(subtitle);
-
-        // ==================== 防护功能 ====================
-        addSection("防护功能");
+        // ==================== 隐私防护 ====================
+        addSection("隐私防护");
         addSwitch("剪贴板严格模式",
                   "完全禁止网页执行复制操作，只能长按文本复制",
                   Prefs.GUARD_CLIPBOARD_STRICT, true);
@@ -115,7 +94,7 @@ public class SettingsActivity extends AppCompatActivity {
                     new Runnable() {
                         @Override public void run() { showProtectionModeDialog(2); }
                     });
-        addSwitch("权限请求拦截", "拒绝所有网页权限请求",      Prefs.GUARD_PERMISSION, true);
+        addSwitch("权限请求拦截", "拒绝所有网页权限请求", Prefs.GUARD_PERMISSION, true);
         addArrowRow("伪装素材目录", FakeMediaManager.describeMedia(this),
                     new Runnable() {
                         @Override public void run() {
@@ -127,44 +106,44 @@ public class SettingsActivity extends AppCompatActivity {
                             }
                         }
                     });
-        addSwitch("返回键劫持防护", "阻止网页操纵历史记录让您无法返回",
-                                                              Prefs.GUARD_HISTORY,    true);
-        addSwitch("XSS 注入防护", "检测并拦截 DOM 型脚本注入攻击",
-                                                              Prefs.GUARD_XSS,        true);
-        addArrowRow("XSS 防护规则", "自定义拦截规则，管理内置规则",
-                    new Runnable() {
-                        @Override public void run() {
-                            startActivity(new Intent(SettingsActivity.this, XssRuleActivity.class));
-                        }
-                    });
-        endSection();
-
-        // ==================== 跳转设置 ====================
-        addSection("跳转设置");
-        addArrowRow("强制跳转拦截", Prefs.getJumpModeName(this),
-                    new Runnable() {
-                        @Override public void run() { showJumpDialog(); }
-                    });
-        endSection();
-
-        // ==================== 搜索设置 ====================
-        addSection("搜索设置");
-        addArrowRow("搜索引擎", Prefs.getSearchName(this),
-                    new Runnable() {
-                        @Override public void run() { showSearchDialog(); }
-                    });
-        endSection();
-
-        // ==================== 其他设置 ====================
-        addSection("其他设置");
         addSwitch("禁止截屏与录屏", "禁止系统截图、录屏以及后台缩略图",
                                                               Prefs.GUARD_SCREENSHOT, true);
         addSwitch("进入应用静音", "启动应用时将媒体音量和系统音量设为 0",
                                                               Prefs.GUARD_MUTE,       true);
         endSection();
 
-        // ==================== PCDN 盗用防护 ====================
-        addSection("PCDN 盗用防护");
+        // ==================== 浏览与跳转 ====================
+        addSection("浏览与跳转");
+        addArrowRow("强制跳转拦截", Prefs.getJumpModeName(this),
+                    new Runnable() {
+                        @Override public void run() { showJumpDialog(); }
+                    });
+        addSwitch("返回键劫持防护", "阻止网页操纵历史记录让您无法返回",
+                                                              Prefs.GUARD_HISTORY, true);
+        addArrowRow("域名白名单", whitelistSummary(),
+                    new Runnable() {
+                        @Override public void run() {
+                            startActivity(new Intent(SettingsActivity.this,
+                                WhitelistActivity.class));
+                        }
+                    });
+        addArrowRow("搜索引擎", Prefs.getSearchName(this),
+                    new Runnable() {
+                        @Override public void run() { showSearchDialog(); }
+                    });
+        endSection();
+
+        // ==================== 网页安全 ====================
+        addSection("网页安全");
+        addSwitch("XSS 注入防护", "检测并拦截 DOM 型脚本注入攻击",
+                                                              Prefs.GUARD_XSS, true);
+        addArrowRow("XSS 防护规则", "自定义拦截规则，管理内置规则",
+                    new Runnable() {
+                        @Override public void run() {
+                            startActivity(new Intent(SettingsActivity.this,
+                                XssRuleActivity.class));
+                        }
+                    });
         addSwitch("禁用 WebRTC",
                   "防止网页利用 P2P 通道盗用你的带宽。视频会议类网站会失效。",
                   Prefs.GUARD_WEBRTC, true);
@@ -172,7 +151,7 @@ public class SettingsActivity extends AppCompatActivity {
                   "防止网页在后台偷偷下载。部分 PWA 网站会失效。",
                   Prefs.GUARD_SERVICE_WORKER, true);
         addSwitch("禁用 WebSocket",
-                  "防止网页建立长连接转发数据。会破坏 IM 弹幕直播。",
+                  "总开关：断开所有 WebSocket。关闭后仍可按下方 WS/WSS 协议分别控制。",
                   Prefs.GUARD_WEBSOCKET, false);
         addSwitch("禁用 WebTorrent",
                   "阻止磁力链接和浏览器 BT 下载。",
@@ -184,27 +163,58 @@ public class SettingsActivity extends AppCompatActivity {
 
         // ==================== 协议控制 ====================
         addSection("协议控制");
-        addProtoSwitch("http",  Prefs.PROTO_HTTP,  true);
-        addProtoSwitch("https", Prefs.PROTO_HTTPS, true);
-        addProtoSwitch("ws",    Prefs.PROTO_WS,    true);
-        addProtoSwitch("wss",   Prefs.PROTO_WSS,   true);
+        addGroupLabel("网页协议");
+        addProtoSwitch("HTTP", "允许打开 http:// 页面（明文传输）",
+                       Prefs.PROTO_HTTP, true);
+        addProtoSwitch("HTTPS", "允许打开 https:// 页面",
+                       Prefs.PROTO_HTTPS, true);
+        addProtoSwitch("WS", "允许网页内创建 WebSocket 连接（IM / 直播依赖）",
+                       Prefs.PROTO_WS, true);
+        addProtoSwitch("WSS", "允许网页内创建加密 WebSocket 连接",
+                       Prefs.PROTO_WSS, true);
+
+        addGroupLabel("外部应用协议");
+        addProtoSwitch("FTP", "允许 ftp:// 链接交给外部应用",
+                       Prefs.PROTO_FTP, false);
+        addProtoSwitch("TEL", "允许 tel: 链接打开拨号盘（不会直接拨出）",
+                       Prefs.PROTO_TEL, false);
+        addProtoSwitch("MAILTO", "允许 mailto: 链接打开邮件应用",
+                       Prefs.PROTO_MAILTO, false);
+        addProtoSwitch("SMS", "允许 sms:/smsto: 链接打开短信应用",
+                       Prefs.PROTO_SMS, false);
+        addProtoSwitch("GEO", "允许 geo: 链接打开地图应用",
+                       Prefs.PROTO_GEO, false);
+        addProtoSwitch("MARKET", "允许 market:// 链接打开应用商店",
+                       Prefs.PROTO_MARKET, false);
+        addProtoSwitch("INTENT", "允许 intent:// 链接启动其他应用（风险较高）",
+                       Prefs.PROTO_INTENT, false);
+        addNoteRow("file://、content://、javascript:、data:、blob:// 始终拦截。\n" +
+                   "外部协议即使开启，也会先弹出确认，避免网页静默拉起其他应用。");
         endSection();
 
-        // ==================== 实验性功能 ====================
-        addSection("实验性功能");
+        // ==================== APK 安全 ====================
+        addSection("APK 安全");
         addSwitch("DEX 深度检测（实验）",
                   "分析 APK 中的 DEX 代码，检测危险 API 调用。可能增加扫描时间。",
                   Prefs.DEX_SCAN_ENABLED, false);
         addArrowRow("自定义 DEX 规则", "填写危险方法签名，命中后加分",
                     new Runnable() {
                         @Override public void run() {
-                            startActivity(new Intent(SettingsActivity.this, DexRuleActivity.class));
+                            startActivity(new Intent(SettingsActivity.this,
+                                DexRuleActivity.class));
+                        }
+                    });
+        addArrowRow("下载管理", "查看下载任务与安全检测结果",
+                    new Runnable() {
+                        @Override public void run() {
+                            startActivity(new Intent(SettingsActivity.this,
+                                DownloadActivity.class));
                         }
                     });
         endSection();
 
-        // ==================== 数据清理 ====================
-        addSection("数据清理");
+        // ==================== 数据与关于 ====================
+        addSection("数据与关于");
         addArrowRow("清除缓存", "清除网页缓存和 Cookie",
                     new Runnable() {
                         @Override public void run() {
@@ -239,7 +249,72 @@ public class SettingsActivity extends AppCompatActivity {
                                 });
                         }
                     });
+        addArrowRow("关于 VeilBrowser", "版本与项目信息",
+                    new Runnable() {
+                        @Override public void run() { showAboutDialog(); }
+                    });
         endSection();
+    }
+
+    // ==================== 顶部 / 重建 ====================
+
+    private void addHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+        hlp.topMargin = dp(10);
+        header.setLayoutParams(hlp);
+
+        TextView back = new TextView(this);
+        back.setText("‹");
+        back.setTextSize(32);
+        back.setTextColor(0xFF101C33);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("返回");
+        back.setPadding(dp(4), 0, dp(6), 0);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        });
+        header.addView(back);
+
+        TextView title = new TextView(this);
+        title.setText("设置");
+        title.setTextSize(26);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFF101C33);
+        title.setLetterSpacing(0.02f);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        header.addView(title);
+        mContainer.addView(header);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("VeilBrowser · 隐私防护 · 本地运行");
+        subtitle.setTextSize(12);
+        subtitle.setTextColor(0xFF7F8DA6);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.leftMargin = dp(5);
+        slp.topMargin = dp(2);
+        slp.bottomMargin = dp(4);
+        subtitle.setLayoutParams(slp);
+        mContainer.addView(subtitle);
+    }
+
+    /** 重建设置页，同时保留当前滚动位置。 */
+    private void rebuild() {
+        final int y = mScroll == null ? 0 : mScroll.getScrollY();
+        mContainer.removeAllViews();
+        buildAll();
+        if (mScroll != null) {
+            mScroll.post(new Runnable() {
+                @Override public void run() { mScroll.scrollTo(0, y); }
+            });
+        }
+    }
+
+    private String whitelistSummary() {
+        int n = Prefs.getWhitelistSet(this).size();
+        return n == 0 ? "未添加，点击管理" : n + " 个域名，点击管理";
     }
 
     // ==================== 分组构建 ====================
@@ -346,26 +421,48 @@ public class SettingsActivity extends AppCompatActivity {
         mCurrentCard.addView(row);
     }
 
-    // ==================== 行：协议开关（更紧凑） ====================
+    // ==================== 行：协议开关 ====================
 
     private void addProtoSwitch(String name, final String key, boolean def) {
+        addProtoSwitch(name, null, key, def);
+    }
+
+    private void addProtoSwitch(String name, String desc,
+                                final String key, boolean def) {
         if (mCurrentCard == null) addSection("");
         addDividerIfNeeded();
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(20), dp(10), dp(20), dp(10));
+        row.setPadding(dp(20), desc == null ? dp(10) : dp(12),
+                       dp(20), desc == null ? dp(10) : dp(12));
         row.setClickable(true);
         row.setBackgroundResource(R.drawable.sb_bg_row_flat);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
 
         TextView t = new TextView(this);
         t.setText(name);
         t.setTextSize(14);
         t.setTextColor(0xFF101C33);
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
-        t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(t);
+        texts.addView(t);
+
+        if (desc != null && desc.length() > 0) {
+            TextView d = new TextView(this);
+            d.setText(desc);
+            d.setTextSize(11);
+            d.setTextColor(0xFF7F8DA6);
+            d.setLineSpacing(dp(2), 1f);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
+            dlp.topMargin = dp(3);
+            d.setLayoutParams(dlp);
+            texts.addView(d);
+        }
+        row.addView(texts);
 
         final SwitchCompat sw = new SwitchCompat(this);
         sw.setChecked(Prefs.getBool(this, key, def));
@@ -381,6 +478,32 @@ public class SettingsActivity extends AppCompatActivity {
         });
 
         mCurrentCard.addView(row);
+    }
+
+    private void addGroupLabel(String text) {
+        if (mCurrentCard == null) addSection("");
+        addDividerIfNeeded();
+
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(11);
+        tv.setTextColor(0xFF7F8DA6);
+        tv.setLetterSpacing(0.04f);
+        tv.setPadding(dp(20), dp(14), dp(20), dp(4));
+        mCurrentCard.addView(tv);
+    }
+
+    private void addNoteRow(String text) {
+        if (mCurrentCard == null) addSection("");
+        addDividerIfNeeded();
+
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(11);
+        tv.setTextColor(0xFF7F8DA6);
+        tv.setLineSpacing(dp(2), 1f);
+        tv.setPadding(dp(20), dp(12), dp(20), dp(14));
+        mCurrentCard.addView(tv);
     }
 
     // ==================== 行：可点击箭头 ====================
@@ -470,8 +593,7 @@ public class SettingsActivity extends AppCompatActivity {
                     else Prefs.setClipboardWriteMode(SettingsActivity.this, which);
                     d.dismiss();
                     // 重建界面
-                    mContainer.removeAllViews();
-                    buildAll();
+                    rebuild();
                 }
             })
             .setNegativeButton("取消", null)
@@ -492,8 +614,7 @@ public class SettingsActivity extends AppCompatActivity {
                 public void onClick(DialogInterface d, int which) {
                     Prefs.setString(SettingsActivity.this, Prefs.JUMP_MODE, keys[which]);
                     d.dismiss();
-                    mContainer.removeAllViews();
-                    buildAll();
+                    rebuild();
                 }
             })
             .setNegativeButton("取消", null)
@@ -545,8 +666,7 @@ public class SettingsActivity extends AppCompatActivity {
                             && !FakeMediaManager.hasStorageAccess(SettingsActivity.this)) {
                         FakeMediaManager.requestAccess(SettingsActivity.this);
                     }
-                    mContainer.removeAllViews();
-                    buildAll();
+                    rebuild();
                 }
             })
             .setNeutralButton("命名规则", new DialogInterface.OnClickListener() {
@@ -595,8 +715,7 @@ public class SettingsActivity extends AppCompatActivity {
             FakeMediaManager.ensureDir();
             ClipboardFakeManager.ensureFileExists();
         }
-        mContainer.removeAllViews();
-        buildAll();
+        rebuild();
     }
 
     private void showSearchDialog() {
@@ -613,11 +732,36 @@ public class SettingsActivity extends AppCompatActivity {
                 public void onClick(DialogInterface d, int which) {
                     Prefs.setString(SettingsActivity.this, Prefs.SEARCH_ENGINE, keys[which]);
                     d.dismiss();
-                    mContainer.removeAllViews();
-                    buildAll();
+                    rebuild();
                 }
             })
             .setNegativeButton("取消", null)
+            .show();
+    }
+
+    private void showAboutDialog() {
+        String version = "1.0";
+        long code = 0;
+        String pkg = getPackageName();
+        try {
+            android.content.pm.PackageInfo pi =
+                getPackageManager().getPackageInfo(pkg, 0);
+            if (pi.versionName != null) version = pi.versionName;
+            code = android.os.Build.VERSION.SDK_INT >= 28
+                ? pi.getLongVersionCode() : pi.versionCode;
+        } catch (Throwable ignored) {}
+
+        new AlertDialog.Builder(this)
+            .setTitle("关于 VeilBrowser")
+            .setMessage("隐幕浏览器（VeilBrowser）\n\n" +
+                "版本：" + version + " (" + code + ")\n" +
+                "包名：" + pkg + "\n\n" +
+                "隐私优先的 Android WebView 浏览器：\n" +
+                "剪贴板 / 摄像头 / 麦克风三态防护、跳转拦截、\n" +
+                "XSS 与 PCDN 防护、APK 静态检测。\n\n" +
+                "全部数据保存在本机；项目仓库默认私有。\n" +
+                "为兼容升级，applicationId 暂时保留 com.secbrowser.app。")
+            .setPositiveButton("知道了", null)
             .show();
     }
 
@@ -648,8 +792,7 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         ScreenshotGuard.apply(this);
-        mContainer.removeAllViews();
-        buildAll();
+        rebuild();
     }
 
     private void toast(String s) {

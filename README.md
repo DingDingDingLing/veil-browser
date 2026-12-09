@@ -11,7 +11,8 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
 > 为兼容已安装用户，`applicationId` 仍为 `com.secbrowser.app`，运行期数据目录
 > `/storage/emulated/0/secbrowser/` 也保持不变，后续如需彻底改名会单独做数据迁移。
 
-> 当前状态：目录、构建配置、产品命名已整理；设置页与协议控制正在重构。
+> 当前状态：目录、构建配置、产品命名已整理；设置页已按 6 个分类重构，
+> 协议控制已扩展到「网页协议 + 外部应用协议」。
 > 已知问题请先看 `docs/KNOWN_ISSUES.md`。
 
 ## 仓库
@@ -27,11 +28,27 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
 | 剪贴板 | 读取/写入分别支持「拦截 · 伪装 · 放行」 |
 | 摄像头/麦克风 | 三态保护；伪装模式读取 `/storage/emulated/0/secbrowser/camera.*`、`mic.*` |
 | 文件上传 | 三态保护；伪装模式返回 `upload.*` |
-| 跳转防护 | 拦截/询问/放行三档，并支持协议白名单（http/https/ws/wss） |
+| 跳转防护 | 拦截/询问/放行三档；协议控制覆盖 http/https/ws/wss 与 ftp/tel/mailto/sms/geo/market/intent |
 | 网页注入防护 | 剪贴板、历史劫持、XSS 规则、WebRTC、Service Worker、WebSocket、WebTorrent、sendBeacon |
 | APK 检测 | 权限、组件、assets/raw 文本、Base64 解码、可选 dexlib2 DEX 分析 |
 | 日志 | 最多 500 条本地记录，支持按放行/拦截筛选 |
 | 规则管理 | 内置 + 自定义 XSS 规则；自定义 DEX 危险 API 规则；域名白名单 |
+| 设置页 | 隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于 |
+
+## 协议控制
+
+设置页「协议控制」分为两组：
+
+- **网页协议**
+  - `HTTP` / `HTTPS`：控制地址栏和网页主文档的导航。
+  - `WS` / `WSS`：控制网页内创建 `WebSocket`，不影响主文档加载。
+- **外部应用协议**
+  - `FTP` / `TEL` / `MAILTO` / `SMS` / `GEO` / `MARKET` / `INTENT`
+  - 默认关闭；开启后网页触发时仍会先弹窗确认，避免静默拉起外部应用。
+- `file://`、`content://`、`javascript:`、`data:`、`blob://` 始终拦截。
+- 域名白名单只跳过网页防护，不再绕过协议开关。
+
+详细说明见 `docs/SETTINGS.md`。
 
 ## 工程结构
 
@@ -46,6 +63,7 @@ VeilBrowser/
 │       └── res/                     # 布局、drawable、主题、图标
 ├── docs/
 │   ├── ARCHITECTURE.md              # 架构与关键流程
+│   ├── SETTINGS.md                  # 设置页分类与协议语义
 │   └── KNOWN_ISSUES.md              # 已识别的问题与改进路线
 ├── dist/                            # 预编译 APK（不参与源码构建）
 ├── gradle/wrapper/                  # Gradle Wrapper（jar 已补齐）
@@ -58,6 +76,7 @@ VeilBrowser/
 ├── keystore.properties.example      # 签名配置模板
 ├── gradlew / gradlew.bat
 ├── local.properties                 # 本机 SDK 路径（不提交）
+├── CHANGELOG.md                     # 更新记录
 └── README.md
 ```
 
@@ -80,11 +99,12 @@ VeilBrowser/
 > 如果本机 `~\.gradle\wrapper\dists` 里的 Gradle 发行版损坏，删除对应版本目录后重新执行即可：
 > `Remove-Item -Recurse "$env:USERPROFILE\.gradle\wrapper\dists\gradle-8.2-bin"`
 
-### 本机构建状态（2026-12-08）
+### 本机构建状态（2026-12-09）
 
 - Gradle 8.2（腾讯云镜像） + JDK 17 已验证
-- `assembleDebug`：成功，产物约 6.91 MB
-- `assembleRelease`：成功（未配置签名，输出 `app-release-unsigned.apk`，约 5.55 MB）
+- `assembleDebug`：成功
+- `assembleRelease`：成功（未配置签名，输出 `app-release-unsigned.apk`）
+- `lintDebug`：通过（0 errors；保留既有 warnings）
 - Android SDK：已安装 `platforms;android-34`、`build-tools;33.0.1`、command-line tools
 
 本机曾出现 `.gradle` 缓存与 wrapper jar 被 `00` 填充的损坏，已做如下处理（不影响源码）：

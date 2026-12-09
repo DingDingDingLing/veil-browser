@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
+    <!-- 摄像头/麦克风仅用于「放行」模式，不是应用运行必需硬件 -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+
     <application
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
