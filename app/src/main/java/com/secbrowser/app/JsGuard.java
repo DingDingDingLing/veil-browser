@@ -922,9 +922,10 @@ public final class JsGuard {
         "    if (F.sb) {" +
         "      try {" +
         "        if (navigator.sendBeacon) {" +
-        "          Object.defineProperty(navigator, 'sendBeacon', {" +
-        "            value: function(url, data){ report('pcdn', 'sendBeacon 被拦: ' + url); return false; }," +
-        "            configurable: false });" +
+        "          navigator.sendBeacon = function(url, data){" +
+        "            report('pcdn', 'sendBeacon 被拦: ' + url);" +
+        "            return false;" +
+        "          };" +
         "        }" +
         "      } catch(e){}" +
         "    }" +

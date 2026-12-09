@@ -10,13 +10,17 @@
 - 日志类型缺失：补充 `external`、`xss`、`pcdn` 映射。
 - 设置页重新分类：隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于。
 - 设置页新增返回按钮，重建时保留滚动位置；新增「关于 VeilBrowser」。
+- HTML 重写导致的 SSRF/CORS、CSP 丢失、POST/srcdoc/data: 注入缺失：
+  已迁移到 `WebViewCompat.addDocumentStartJavaScript()`，`shouldInterceptRequest()` 返回 null。
+- sendBeacon 之前被自身的 `Object.defineProperty` 保护层挡住，已改为直接赋值并验证拦截。
+- 新增 `test-web/` 本地恶意网页实验室，完成首轮实测。
 
 ## P0：安全 / 数据完整性 / 稳定性
 
-### 1. HTML 早期注入可被用作内网读取（SSRF）
-- 位置：`MainActivity.handleIntercept()`（约 730–838 行）
-- 问题：对所有 GET 请求二次抓取（包括页面内 fetch/XHR），并给响应加 `Access-Control-Allow-Origin: *`。恶意页面可借此读取内网 HTML。
-- 建议：只处理主文档（`request.isForMainFrame()`）；删除 `ACAO: *`；用 `androidx.webkit` 的 `addDocumentStartJavaScript()` 替代整页重写。
+### 1. ~~HTML 早期注入可被用作内网读取（SSRF）~~
+- 已修复：`shouldInterceptRequest()` 直接返回 null，HTML 重写代码已移除；
+  注入改为 `WebViewCompat.addDocumentStartJavaScript()`。
+- 实测：SSRF/CORS 测试从 `BYPASS` 变为 `BLOCKED`；CSP 头不再被剥离。
 
 ### 2. 剪贴板内容明文落盘
 - 位置：`JsGuard`（约 400 行）、`BlockLog.save()`
@@ -69,7 +73,7 @@
 7. **上传伪装授权**：`onShowFileChooser` 返回 `content://` 时，WebView 渲染进程可能没有读权限。
 8. **无痕与日志冲突**：`IncognitoManager` 强制无缓存/禁用 DOM Storage，但页面 URL 会写入「浏览记录」；DOM Storage 会让不少站点失效。
 9. **JsGuard 兼容性过大**：禁用所有 copy/paste 监听、全局改写 `Object.defineProperty`、`Function` 构造，可能破坏在线文档/编辑器。
-10. **XSS 注入受 CSP 限制**：内联 `<script>` 会被严格 CSP 拦截；`document.write` 只检查第一个参数。
+10. ~~**XSS 注入受 CSP 限制**~~：已改用 document-start 注入；实测严格 CSP 页面中外链脚本运行时 `__sbGuard=true`，内联脚本由站点 CSP 正常拦截。
 11. **伪装可被识别**：`enumerateDevices()` 仍返回固定假设备名、`window.__sbGuard` 可探测，且 canvas/API 改写痕迹可被检测。
 12. **放行模式仍返回假设备**：`enumerateDevices` 不区分放行；真实 `getUserMedia` 失败时静默回落伪装。
 13. **基础浏览器能力缺失**：没有前进/后退/刷新/主页、标签页、书签、页内查找、非 APK 下载。

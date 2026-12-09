@@ -32,3 +32,9 @@ Thumbs.db
 
 # Local backup archives
 *.zip
+
+# Security test lab runtime artifacts
+test-web/*.log
+test-web/*.png
+test-web/*.xml
+test-web/__pycache__/

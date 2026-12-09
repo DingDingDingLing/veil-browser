@@ -34,7 +34,7 @@ if (-not $IncludeDist) {
 }
 
 $files = Get-ChildItem -LiteralPath $project -Recurse -File -Force |
-    Where-Object { $_.FullName -notmatch $excludePattern }
+    Where-Object { $_.FullName -notmatch $excludePattern -and $_.Extension -ne '.log' }
 
 $stream = [IO.File]::Open($zipPath, [IO.FileMode]::Create)
 $archive = New-Object IO.Compression.ZipArchive($stream, [IO.Compression.ZipArchiveMode]::Create)

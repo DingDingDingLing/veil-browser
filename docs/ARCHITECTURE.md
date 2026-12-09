@@ -23,21 +23,23 @@ MainActivity (WebView 浏览器)
 
 ## 2. 页面加载与防护注入
 
-### 2.1 主文档早期注入
+### 2.1 document-start 注入
 
-`MainActivity.shouldInterceptRequest()` → `handleIntercept()`：
+`WebViewCompat.addDocumentStartJavaScript(webView, buildGuardScript(), {"*"})`：
 
-1. 只处理 GET 的 http/https 请求。
-2. 自己用 `HttpURLConnection` 再请求一次，转发部分请求头和 Cookie。
-3. 只接受 200 + `text/html`，读取上限 2MB。
-4. 在 `<head>` / `<html>` 后插入 `JsGuard.buildScript(...)`。
-5. 以 `WebResourceResponse` 返回改写后的 HTML。
+- 在页面任何脚本执行前注入，主文档和子 frame 都生效；
+- 对 POST 文档、`srcdoc`、`data:` iframe 同样生效；
+- 不再通过 `shouldInterceptRequest` 重写 HTML，因此保留站点原始响应头和 CSP；
+- 不会把 WebView 变成 SSRF 代理，也不会重复下载页面；
+- 如果当前 WebView 不支持 document-start，则回退到 `onPageFinished()` 的 `evaluateJavascript()`。
 
-这条链路的问题是：会拦截页面内的 `fetch`/XHR（不只是主文档）、丢失原始响应头/CSP、强制 `Access-Control-Allow-Origin: *`，存在 SSRF 与兼容性风险。详见 `docs/KNOWN_ISSUES.md`。
+`shouldInterceptRequest()` 现在直接返回 `null`。
 
-### 2.2 页面完成后的兜底注入
+### 2.2 设置变更与兜底
 
-`onPageFinished()` → `injectGuard()` → `evaluateJavascript(...)`，与早期注入共用同一份脚本，脚本内部用 `window.__sbGuard` 防重复执行。
+- `onResume()` 会重新安装 document-start 脚本，并对当前页面执行一次 `injectGuard()`；
+- 脚本内部仍用 `window.__sbGuard` 防止重复初始化；
+- 白名单站点不注入防护。
 
 ### 2.3 协议控制
 
@@ -150,3 +152,14 @@ MainActivity (WebView 浏览器)
 ## 8. 设置页结构
 
 设置页按「隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于」六组展示，协议语义与扩展方式见 `docs/SETTINGS.md`。
+
+## 9. 安全测试实验室
+
+`test-web/` 提供本地恶意网页实验室：
+
+- 8080：测试页、结果日志、beacon、POST、CSP；
+- 8081：假内网页，用于验证 SSRF/CORS；
+- `server.py` 只绑定 `127.0.0.1`，通过 `adb reverse` 供模拟器/真机访问；
+- 页面支持 `?autorun=1` 自动运行，结果写入 `test-web/test-results.log`。
+
+最近一次验证见 `README.md` 的「安全测试」章节。

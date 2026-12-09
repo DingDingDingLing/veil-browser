@@ -47,6 +47,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.ScriptHandler;
+import androidx.webkit.WebViewCompat;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -55,6 +57,7 @@ import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -71,6 +74,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean mTopVisible = true;
     private boolean mBottomVisible = true;
     private boolean mExternalDialogShowing = false;
+    private ScriptHandler mDocStartScript;
+    private boolean mDocStartActive = false;
     private int mTopHiddenX = 0;
     private int mBottomHiddenY = 0;
     private int mKeyboardOffset = 0;
@@ -162,7 +167,16 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        navigate(Prefs.getHomeUrl(this));
+        Uri launchUri = getIntent() == null ? null : getIntent().getData();
+        navigate(launchUri == null ? Prefs.getHomeUrl(this) : launchUri.toString());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        Uri data = intent == null ? null : intent.getData();
+        if (data != null) navigate(data.toString());
     }
 
     // ---------------- 剪贴板权限引导 ----------------
@@ -262,6 +276,12 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         ScreenshotGuard.apply(this);
         muteSoundIfNeeded();
+        // 设置可能刚从 SettingsActivity 改过，刷新 document-start 脚本，
+        // 并对当前页面做一次兜底注入。
+        installDocumentStartScript();
+        if (mWebView != null && mWebView.getUrl() != null) {
+            injectGuard(mWebView);
+        }
     }
 
     @Override
@@ -538,7 +558,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onPageFinished(view, url);
                 mUrlBar.setText(url);
                 recordPage(url);
-                injectGuard(view);
+                if (!mDocStartActive) injectGuard(view);
             }
 
             @Override
@@ -556,14 +576,11 @@ public class MainActivity extends AppCompatActivity {
                 return handleNavigation(url);
             }
 
+            // document-start 注入替代了旧的 HTML 重写：
+            // 返回 null 保留站点原始响应头/CSP，也避免把 WebView 变成 SSRF 代理。
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (Build.VERSION.SDK_INT < 21) return null;
-                try {
-                    return handleIntercept(request);
-                } catch (Throwable t) {
-                    return null;
-                }
+                return null;
             }
         });
 
@@ -710,6 +727,8 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             }
         });
+
+        installDocumentStartScript();
     }
 
     // ---------------- 浏览记录 ----------------
@@ -732,176 +751,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ---------------- HTML 早期注入 ----------------
-
-    private WebResourceResponse handleIntercept(WebResourceRequest request) {
-        String url = request.getUrl().toString();
-        if (Prefs.isWhitelisted(this, url)) return null;
-
-        String method = request.getMethod();
-        if (method == null || !"GET".equalsIgnoreCase(method)) return null;
-
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return null;
-
-        Map<String, String> reqHeaders = request.getRequestHeaders();
-        String accept = null;
-        if (reqHeaders != null) {
-            accept = reqHeaders.get("Accept");
-            if (accept == null) accept = reqHeaders.get("accept");
-        }
-        if (accept != null && !accept.contains("text/html") && !accept.contains("*/*")) {
-            return null;
-        }
-
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setRequestMethod("GET");
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(15000);
-            conn.setInstanceFollowRedirects(false);
-
-            if (reqHeaders != null) {
-                for (Map.Entry<String, String> e : reqHeaders.entrySet()) {
-                    String k = e.getKey();
-                    String v = e.getValue();
-                    if (k == null || v == null) continue;
-                    String lk = k.toLowerCase();
-                    if (lk.equals("accept-encoding")) continue;
-                    if (lk.equals("host")) continue;
-                    if (lk.equals("connection")) continue;
-                    if (lk.equals("content-length")) continue;
-                    try { conn.setRequestProperty(k, v); } catch (Throwable ignored) {}
-                }
-            }
-
-            String cookies = CookieManager.getInstance().getCookie(url);
-            if (cookies != null) conn.setRequestProperty("Cookie", cookies);
-
-            int code = conn.getResponseCode();
-
-            Map<String, List<String>> headers = conn.getHeaderFields();
-            if (headers != null) {
-                for (Map.Entry<String, List<String>> e : headers.entrySet()) {
-                    String k = e.getKey();
-                    if (k == null) continue;
-                    if (k.equalsIgnoreCase("Set-Cookie")) {
-                        List<String> vals = e.getValue();
-                        if (vals != null) {
-                            for (String sc : vals) {
-                                try { CookieManager.getInstance().setCookie(url, sc); }
-                                catch (Throwable ignored) {}
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (code != 200) return null;
-
-            String contentType = conn.getContentType();
-            if (contentType == null) return null;
-            String lct = contentType.toLowerCase();
-            if (!lct.contains("text/html") && !lct.contains("application/xhtml")) return null;
-
-            String encHeader = conn.getContentEncoding();
-            InputStream in;
-            if (encHeader != null && encHeader.toLowerCase().contains("gzip")) {
-                in = new java.util.zip.GZIPInputStream(conn.getInputStream());
-            } else if (encHeader != null && encHeader.toLowerCase().contains("deflate")) {
-                in = new java.util.zip.InflaterInputStream(conn.getInputStream());
-            } else {
-                in = conn.getInputStream();
-            }
-
-            byte[] body = readAll(in);
-            in.close();
-
-            String charset = "UTF-8";
-            int ci = lct.indexOf("charset=");
-            if (ci >= 0) {
-                charset = contentType.substring(ci + 8).trim();
-                int semi = charset.indexOf(";");
-                if (semi > 0) charset = charset.substring(0, semi).trim();
-                charset = charset.replace("\"", "");
-            }
-
-            String html = new String(body, charset);
-            String injected = injectIntoHtml(html);
-
-            Map<String, String> respHeaders = new HashMap<String, String>();
-            respHeaders.put("Access-Control-Allow-Origin", "*");
-
-            return new WebResourceResponse("text/html", charset,
-                200, "OK", respHeaders,
-                new ByteArrayInputStream(injected.getBytes(charset)));
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (conn != null) {
-                try { conn.disconnect(); } catch (Throwable ignored) {}
-            }
-        }
-    }
-
-    private byte[] readAll(InputStream in) throws Exception {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        int total = 0;
-        final int MAX = 2 * 1024 * 1024;
-        while ((n = in.read(buf)) > 0) {
-            total += n;
-            if (total > MAX) {
-                throw new Exception("HTML 超过 2MB 上限");
-            }
-            bos.write(buf, 0, n);
-        }
-        return bos.toByteArray();
-    }
-
-    private String injectIntoHtml(String html) {
-        boolean r = Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_READ,   true);
-        boolean w = Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_WRITE,  true);
-        int camMode = Prefs.getCameraMode(this);
-        int micMode = Prefs.getMicMode(this);
-        boolean s = Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_STRICT, true);
-        boolean h = Prefs.getBool(this, Prefs.GUARD_HISTORY,          true);
-        boolean x = Prefs.getBool(this, Prefs.GUARD_XSS,              true);
-        String rulesJson = XssRuleManager.buildRulesJson(this);
-        int readMode = Prefs.getClipboardReadMode(this);
-        int writeMode = Prefs.getClipboardWriteMode(this);
-        String fakePool = ClipboardFakeManager.buildJsonArray();
-        boolean webRtc = Prefs.getBool(this, Prefs.GUARD_WEBRTC,         true);
-        boolean sw     = Prefs.getBool(this, Prefs.GUARD_SERVICE_WORKER, true);
-        boolean ws     = Prefs.getBool(this, Prefs.GUARD_WEBSOCKET,      false);
-        boolean wt     = Prefs.getBool(this, Prefs.GUARD_WEBTORRENT,     true);
-        boolean sb     = Prefs.getBool(this, Prefs.GUARD_SEND_BEACON,    true);
-        boolean pHttp  = Prefs.getBool(this, Prefs.PROTO_HTTP,  true);
-        boolean pHttps = Prefs.getBool(this, Prefs.PROTO_HTTPS, true);
-        boolean pWs    = Prefs.getBool(this, Prefs.PROTO_WS,    true);
-        boolean pWss   = Prefs.getBool(this, Prefs.PROTO_WSS,   true);
-
-        String script = "<script>" +
-            JsGuard.buildScript(r, w, camMode, micMode, s, h, x, rulesJson,
-                readMode, writeMode, fakePool,
-                webRtc, sw, ws, wt, sb,
-                pHttp, pHttps, pWs, pWss,
-                FakeMediaManager.cameraKind(), FakeMediaManager.cameraMime(),
-                FakeMediaManager.cameraBase64(), FakeMediaManager.micBase64()) +
-            "</script>";
-
-        String[] anchors = {"<head>", "<HEAD>", "<html>", "<HTML>"};
-        for (String anchor : anchors) {
-            int idx = html.indexOf(anchor);
-            if (idx >= 0) {
-                int end = html.indexOf(">", idx);
-                if (end > 0) {
-                    return html.substring(0, end + 1) + script + html.substring(end + 1);
-                }
-            }
-        }
-        return script + html;
-    }
 
     // ---------------- 跳转拦截 ----------------
 
@@ -1113,8 +962,7 @@ public class MainActivity extends AppCompatActivity {
 
     // ---------------- 其它 ----------------
 
-    private void injectGuard(WebView view) {
-        if (Prefs.isWhitelisted(this, view.getUrl())) return;
+    private String buildGuardScript() {
         boolean r = Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_READ,   true);
         boolean w = Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_WRITE,  true);
         int camMode = Prefs.getCameraMode(this);
@@ -1136,12 +984,41 @@ public class MainActivity extends AppCompatActivity {
         boolean pWs    = Prefs.getBool(this, Prefs.PROTO_WS,    true);
         boolean pWss   = Prefs.getBool(this, Prefs.PROTO_WSS,   true);
 
-        String js = JsGuard.buildScript(r, w, camMode, micMode, s, h, x, rulesJson,
+        return JsGuard.buildScript(r, w, camMode, micMode, s, h, x, rulesJson,
             readMode, writeMode, fakePool,
             webRtc, sw, ws, wt, sb,
             pHttp, pHttps, pWs, pWss,
             FakeMediaManager.cameraKind(), FakeMediaManager.cameraMime(),
             FakeMediaManager.cameraBase64(), FakeMediaManager.micBase64());
+    }
+
+    /**
+     * 在页面任何脚本执行前注入防护脚本。
+     * 相比旧版重写 HTML，它不会丢 CSP/响应头，也不会把 WebView 变成 SSRF 代理，
+     * 且对 POST、iframe、srcdoc 等文档同样生效。
+     */
+    private void installDocumentStartScript() {
+        if (mWebView == null) return;
+        try {
+            if (mDocStartScript != null) {
+                mDocStartScript.remove();
+                mDocStartScript = null;
+            }
+            mDocStartScript = WebViewCompat.addDocumentStartJavaScript(
+                mWebView, buildGuardScript(), Collections.singleton("*"));
+            mDocStartActive = mDocStartScript != null;
+            if (!mDocStartActive) {
+                record("error", "document-start 注入不可用，使用页面完成回退");
+            }
+        } catch (Throwable t) {
+            mDocStartActive = false;
+            record("error", "document-start 注入失败: " + t.getClass().getSimpleName());
+        }
+    }
+
+    private void injectGuard(WebView view) {
+        if (Prefs.isWhitelisted(this, view.getUrl())) return;
+        String js = buildGuardScript();
 
         if (Build.VERSION.SDK_INT >= 19) {
             view.evaluateJavascript(js, null);

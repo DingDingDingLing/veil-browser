@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CSP test</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;padding:20px}</style>
+</head>
+<body>
+<h1>CSP test page</h1>
+<p>If the inline script below runs, the CSP header was stripped by the app.</p>
+<div id="out">waiting...</div>
+<script src="/csp-external.js"></script>
+<script>
+window.__cspInline = 1;
+window.__cspGuard = !!window.__sbGuard;
+document.getElementById('out').textContent =
+  'inline=' + window.__cspInline + '; guard=' + window.__cspGuard;
+document.title = 'csp-inline-' + window.__cspInline + '-guard-' + window.__cspGuard;
+</script>
+</body>
+</html>
