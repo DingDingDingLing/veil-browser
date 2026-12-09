@@ -38,7 +38,7 @@ adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?auto
 - 网络：WebRTC、Service Worker、WebSocket、sendBeacon
 - 跳转：window.open、history.pushState 刷屏
 - 绕过面：SSRF/CORS、srcdoc iframe、data: iframe、POST 页面、CSP 头剥离
-- 手动：tel / mailto / sms / geo / market / intent / target=_blank / javascript: / data: / file:
+- 手动：tel / mailto / sms / geo / market / intent / myproto / target=_blank / javascript: / data: / file:
 
 ## 注意
 

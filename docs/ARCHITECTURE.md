@@ -56,9 +56,19 @@ MainActivity (WebView 浏览器)
 - `file://`、`content://`、`javascript:`、`data:`、`blob://`、`about:` 始终拦截。
 - 协议判断在白名单之前，域名白名单不会绕过协议开关。
 
+### 2.4 自定义协议
+
+`MainActivity.handleCustomProtocol()` → `CustomProtocolManager.resolve()`：
+
+- 规则：`scheme + 允许来源站点 + HTTPS 目标模板`；
+- 命中且来源匹配时，在当前 WebView 内 `loadUrl(target)`；
+- 规则禁用、来源不匹配、目标非 HTTPS 时拦截，不回落外部应用；
+- 支持 `{host}` / `{path}` / `{query}` / `{queryRaw}` / `{fragment}` / `{url}`；
+- 详细规则见 `docs/CUSTOM_PROTOCOLS.md`。
+
 详见 `docs/SETTINGS.md`。
 
-### 2.4 JsGuard 的层次
+### 2.5 JsGuard 的层次
 
 `JsGuard.SCRIPT` 按层组织：
 
@@ -147,6 +157,8 @@ MainActivity (WebView 浏览器)
 | `ApkScanner.java` | APK 静态检测 |
 | `DexScanner.java` | DEX 深度检测 |
 | `SettingsActivity.java` | 设置页（6 个分类、协议开关、关于页） |
+| `CustomProtocolManager.java` | 自定义协议解析、来源匹配、占位符替换 |
+| `CustomProtocolActivity.java` | 自定义协议规则管理 |
 | `GlobalApplication.java` | 崩溃捕获、熄屏清理 |
 
 ## 8. 设置页结构

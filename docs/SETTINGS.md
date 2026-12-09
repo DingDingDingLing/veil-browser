@@ -9,7 +9,7 @@
 | 隐私防护 | 剪贴板严格模式、剪贴板读/写模式、伪装内容文件、摄像头/麦克风/文件上传防护、权限请求拦截、伪装素材目录、禁止截屏、进入应用静音 |
 | 浏览与跳转 | 强制跳转拦截、返回键劫持防护、域名白名单、搜索引擎 |
 | 网页安全 | XSS 注入防护、XSS 规则、WebRTC、Service Worker、WebSocket、WebTorrent、sendBeacon |
-| 协议控制 | 网页协议（HTTP/HTTPS/WS/WSS）、外部应用协议（FTP/TEL/MAILTO/SMS/GEO/MARKET/INTENT） |
+| 协议控制 | 网页协议（HTTP/HTTPS/WS/WSS）、外部应用协议（FTP/TEL/MAILTO/SMS/GEO/MARKET/INTENT）、自定义协议映射 |
 | APK 安全 | DEX 深度检测、自定义 DEX 规则、下载管理 |
 | 数据与关于 | 清除缓存、清除浏览数据、恢复出厂设置、关于 VeilBrowser |
 
@@ -68,6 +68,19 @@
 ### 2.4 白名单顺序
 
 `handleNavigation()` 现在先做协议判断，再判断域名白名单。白名单只跳过网页防护（注入、跳转拦截、日志等），不会绕过协议开关。
+
+### 2.5 自定义协议映射
+
+「设置 → 协议控制 → 自定义协议映射 → 协议映射规则」：
+
+- 把自定义协议（如 `myproto://chat/room`）翻译成 HTTPS 目标，
+  在 WebView 内打开；
+- 规则包含：名称、协议、允许来源站点、目标 HTTPS 模板；
+- 来源支持 `example.com` / `*.example.com`；不匹配或规则禁用时拦截；
+- 目标必须先 `https://`，禁止使用系统协议名；
+- 支持 `{host}`、`{path}`、`{query}`、`{queryRaw}`、`{fragment}`、`{url}`。
+
+完整说明见 `docs/CUSTOM_PROTOCOLS.md`。
 
 ## 3. 新增协议的方法
 

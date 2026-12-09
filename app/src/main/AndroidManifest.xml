@@ -77,6 +77,12 @@
             android:theme="@style/Theme.AppCompat.NoActionBar"/>
 
         <activity
+            android:name=".CustomProtocolActivity"
+            android:label="自定义协议"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.NoActionBar"/>
+
+        <activity
             android:name=".DownloadActivity"
             android:label="下载管理"
             android:exported="false"

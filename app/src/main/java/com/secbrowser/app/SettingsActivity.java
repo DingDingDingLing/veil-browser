@@ -188,6 +188,15 @@ public class SettingsActivity extends AppCompatActivity {
                        Prefs.PROTO_MARKET, false);
         addProtoSwitch("INTENT", "允许 intent:// 链接启动其他应用（风险较高）",
                        Prefs.PROTO_INTENT, false);
+
+        addGroupLabel("自定义协议映射");
+        addArrowRow("协议映射规则", CustomProtocolManager.summary(this),
+                    new Runnable() {
+                        @Override public void run() {
+                            startActivity(new Intent(SettingsActivity.this,
+                                CustomProtocolActivity.class));
+                        }
+                    });
         addNoteRow("file://、content://、javascript:、data:、blob:// 始终拦截。\n" +
                    "外部协议即使开启，也会先弹出确认，避免网页静默拉起其他应用。");
         endSection();

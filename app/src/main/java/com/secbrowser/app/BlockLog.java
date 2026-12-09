@@ -60,6 +60,7 @@ public class BlockLog {
         if ("permission".equals(type))      return "权限请求";
         if ("jump".equals(type))            return "跳转拦截";
         if ("external".equals(type))        return "外部协议";
+        if ("protocol".equals(type))        return "自定义协议";
         if ("history".equals(type))         return "返回劫持";
         if ("xss".equals(type))             return "XSS 防护";
         if ("pcdn".equals(type))            return "PCDN 防护";

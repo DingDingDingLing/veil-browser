@@ -35,6 +35,7 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
 | 日志 | 最多 500 条本地记录，支持按放行/拦截筛选 |
 | 规则管理 | 内置 + 自定义 XSS 规则；自定义 DEX 危险 API 规则；域名白名单 |
 | 设置页 | 隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于 |
+| 自定义协议 | 把 `myproto://...` 按规则映射到 HTTPS 目标，在 WebView 内打开；支持来源站点限制 |
 | 安全测试 | `test-web/` 本地恶意网页实验室，覆盖 XSS、SSRF、CORS、srcdoc、POST、CSP、剪贴板、摄像头等 |
 
 ## 协议控制
@@ -49,8 +50,11 @@ VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做
   - 默认关闭；开启后网页触发时仍会先弹窗确认，避免静默拉起外部应用。
 - `file://`、`content://`、`javascript:`、`data:`、`blob://` 始终拦截。
 - 域名白名单只跳过网页防护，不再绕过协议开关。
+- **自定义协议映射**：在「协议控制 → 自定义协议映射」中定义
+  `myproto://chat/room` → `https://service.example.com/chat/room`，
+  只允许指定来源站点触发，目标必须是 HTTPS。
 
-详细说明见 `docs/SETTINGS.md`。
+详细说明见 `docs/SETTINGS.md` 和 `docs/CUSTOM_PROTOCOLS.md`。
 
 ## 界面
 
@@ -104,6 +108,7 @@ VeilBrowser/
 ├── docs/
 │   ├── ARCHITECTURE.md              # 架构与关键流程
 │   ├── SETTINGS.md                  # 设置页分类与协议语义
+│   ├── CUSTOM_PROTOCOLS.md          # 自定义协议映射规则
 │   ├── KNOWN_ISSUES.md              # 已识别的问题与改进路线
 │   └── screenshots/                 # 设置页截图
 ├── test-web/                        # 本地恶意网页安全测试实验室
@@ -199,10 +204,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\backup.ps1 -Label before-xxx
 - `SecBrowser-1.0-debug-20261130.apk`：2026-11-30 的旧 debug 包
 - `SecBrowser-1.0-debug-20261208.apk`：整理后验证编译通过的 debug 包
 - `VeilBrowser-1.1-release.apk`：2026-12-09 新签名 release 包（1.1 / code 2）
+- `VeilBrowser-1.2-release.apk`：2026-12-09 自定义协议版（1.2 / code 3）
+- `VeilBrowser-1.2-debug-20261209.apk`：2026-12-09 自定义协议 debug 包
 
 ## 版本
 
 - applicationId：`com.secbrowser.app`
-- versionName：`1.1`
-- versionCode：`2`
+- versionName：`1.2`
+- versionCode：`3`
 - minSdk 21 / targetSdk 34 / compileSdk 34

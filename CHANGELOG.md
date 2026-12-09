@@ -42,4 +42,14 @@
 - 修复 lint 发现的 7 个 API/Manifest 错误；`lintDebug` 通过。
 - 伪装摄像头默认画面与设备标签去掉旧品牌名。
 - 生成新的 PKCS#12 签名密钥 `F:\apk\key\veilbrowser.p12`（alias `veilbrowser`）。
-- 版本号提升到 `1.1 (2)`；新签名与旧包不兼容，需要卸载旧版后安装。
+- 新签名与旧包不兼容，需要卸载旧版后安装。
+
+### 自定义协议（1.2）
+
+- 新增「自定义协议映射」：把 `myproto://...` 翻译为 HTTPS 目标并在 WebView 内打开。
+- 支持来源站点白名单、`*.example.com` 通配、启用/停用、添加/编辑/删除。
+- 支持 `{host}`、`{path}`、`{query}`、`{queryRaw}`、`{fragment}`、`{url}` 占位符。
+- 目标强制 HTTPS；系统协议禁止自定义；来源不匹配/规则禁用时拦截，不回落到外部应用。
+- 实测：`myproto://chat/room?x=1` → `https://example.com/chat/room?x=1`；
+  来源改为 `example.com` 后从 `localhost` 触发被拒绝。
+- 版本号提升到 `1.2 (3)`。

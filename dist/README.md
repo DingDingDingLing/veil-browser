@@ -10,7 +10,9 @@
 | `SecBrowser-1.0-debug-20261130.apk` | 原 `app/build/outputs/apk/debug/app-debug.apk` | 2026-11-30 构建，debug 签名 |
 | `SecBrowser-1.0-debug-20261208.apk` | 2026-12-08 重新构建 | 整理后验证编译通过，debug 签名 |
 | `VeilBrowser-1.0-debug-20261209.apk` | 2026-12-09 重新构建 | 设置页重构 + 协议扩展，debug 签名 |
-| `VeilBrowser-1.1-debug-20261209.apk` | 2026-12-09 最终调试包 | document-start + 安全修复，debug 签名 |
-| `VeilBrowser-1.1-release.apk` | 2026-12-09 正式签名包 | versionCode 2 / versionName 1.1，新密钥签名 |
+| `VeilBrowser-1.1-debug-20261209.apk` | 2026-12-09 调试包 | document-start + 安全修复，debug 签名 |
+| `VeilBrowser-1.1-release.apk` | 2026-12-09 正式包 | versionCode 2 / versionName 1.1，新密钥签名 |
+| `VeilBrowser-1.2-debug-20261209.apk` | 2026-12-09 调试包 | 自定义协议映射，debug 签名 |
+| `VeilBrowser-1.2-release.apk` | 2026-12-09 正式包 | versionCode 3 / versionName 1.2，新密钥签名 |
 
 重新构建后，新产物默认位于 `app/build/outputs/apk/`。release 在未提供签名凭据时输出未签名 APK。

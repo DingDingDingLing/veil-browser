@@ -567,7 +567,7 @@ public class MainActivity extends AppCompatActivity {
                 String url = request.getUrl().toString();
                 boolean isMain = true;
                 try { isMain = request.isForMainFrame(); } catch (Throwable ignored) {}
-                if (!isMain) return false;
+                if (!isMain) return handleCustomProtocol(url);
                 return handleNavigation(url);
             }
 
@@ -757,6 +757,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean handleNavigation(String url) {
         if (url == null) return true;
 
+        // 用户自定义协议优先于系统协议开关：命中规则时在 WebView 内打开目标 HTTPS。
+        if (handleCustomProtocol(url)) return true;
+
         // 协议检查必须放在白名单之前：白名单只应跳过网页防护，
         // 不能绕过协议开关，尤其不能让白名单站点触发 intent:// 等外部应用。
         int action = resolveProtocol(url);
@@ -797,6 +800,28 @@ public class MainActivity extends AppCompatActivity {
             record("jump", "检测到频繁跳转，已拦截: " + url);
         } else {
             record("jump", "拦截强制跳转: " + url);
+        }
+        return true;
+    }
+
+    /**
+     * 处理用户配置的自定义协议映射。
+     * 命中规则时直接在当前 WebView 内打开映射后的 HTTPS 地址；
+     * 命中但来源/目标不合法时拦截，避免回落到外部应用。
+     */
+    private boolean handleCustomProtocol(String url) {
+        if (mWebView == null) return false;
+        CustomProtocolManager.Result r = CustomProtocolManager.resolve(
+            this, url, mWebView.getUrl());
+        if (!r.matched) return false;
+
+        if (r.target != null) {
+            record("protocol", "自定义协议 " + shortUrl(url) + " → " + shortUrl(r.target));
+            mWebView.loadUrl(r.target);
+        } else {
+            record("protocol", "自定义协议被拒绝: " + shortUrl(url) + " (" + r.reason + ")");
+            Toast.makeText(this, "自定义协议被拒绝：" + r.reason,
+                Toast.LENGTH_SHORT).show();
         }
         return true;
     }
@@ -1048,6 +1073,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             url = Prefs.getSearchUrl(this) + Uri.encode(input);
         }
+
+        if (handleCustomProtocol(url)) return;
 
         int action = resolveProtocol(url);
         if (action == PROTO_BLOCK) {
