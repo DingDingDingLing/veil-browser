@@ -53,3 +53,18 @@
 - 实测：`myproto://chat/room?x=1` → `https://example.com/chat/room?x=1`；
   来源改为 `example.com` 后从 `localhost` 触发被拒绝。
 - 版本号提升到 `1.2 (3)`。
+
+### 性能与内存（1.2.1）
+
+- 防护脚本增加轻量签名，只有设置/素材/规则变化时才重建，避免每次 onResume
+  重复构造包含 Base64 伪装素材的巨大脚本。
+- 行为日志改为内存缓存 + 后台单线程序列化/落盘，页面加载和点击不再同步读写
+  500 条 JSON。
+- 下载页移除 500ms 轮询，改为 Listener 刷新；Adapter 缓存列表，避免每行复制。
+- 液态背景从 25fps 降到 20fps，降低持续绘制功耗。
+- 设置页首次 `onResume` 不再重复整页重建。
+- WebView 销毁时移除 JS 接口、Client、document-start handler 和 Handler 回调；
+  不再在销毁时同步 `clearCache(true)`，减少退出卡顿。
+- APK 关键词扫描从 O(n×m) 朴素比较改为 Boyer-Moore-Horspool。
+- 仓库边界：dist/APK、本地日志、备份、旧 AndResGuard 配置、签名材料等不再进入 Git。
+- 版本号提升到 `1.2.1 (4)`。

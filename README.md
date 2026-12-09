@@ -106,6 +106,12 @@ adb shell am start -a android.intent.action.VIEW -d "http://localhost:8080/?auto
 
 完整测试说明见 `test-web/README.md`。
 
+## 性能与内存
+
+1.2.1 做了 guard 重建缓存、日志异步落盘、下载页去轮询、背景降帧、
+WebView 销毁清理和 APK 扫描 BMH 优化。模拟器对比与内存稳定性数据见
+`docs/PERFORMANCE.md`。
+
 ## 工程结构
 
 ```text
@@ -121,6 +127,7 @@ VeilBrowser/
 │   ├── ARCHITECTURE.md              # 架构与关键流程
 │   ├── SETTINGS.md                  # 设置页分类与协议语义
 │   ├── CUSTOM_PROTOCOLS.md          # 自定义协议映射规则
+│   ├── PERFORMANCE.md               # 性能与内存审计记录
 │   ├── KNOWN_ISSUES.md              # 已识别的问题与改进路线
 │   └── screenshots/                 # 设置页截图
 ├── test-web/                        # 本地恶意网页安全测试实验室
@@ -217,10 +224,11 @@ powershell -ExecutionPolicy Bypass -File .\tools\backup.ps1 -Label before-xxx
 - `VeilBrowser-1.1-release.apk`：2026-12-09 新签名 release 包（1.1 / code 2）
 - `VeilBrowser-1.2-release.apk`：2026-12-09 自定义协议版（1.2 / code 3）
 - `VeilBrowser-1.2-debug-20261209.apk`：2026-12-09 自定义协议 debug 包
+- `VeilBrowser-1.2.1-release.apk`：2026-12-09 性能/内存优化版（1.2.1 / code 4）
 
 ## 版本
 
 - applicationId：`com.secbrowser.app`
-- versionName：`1.2`
-- versionCode：`3`
+- versionName：`1.2.1`
+- versionCode：`4`
 - minSdk 21 / targetSdk 34 / compileSdk 34
