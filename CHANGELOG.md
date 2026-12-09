@@ -31,7 +31,7 @@
   修复 SSRF/CORS 绕过，并保留站点原始 CSP/响应头。
 - POST 页面、`srcdoc` iframe、`data:` iframe 现在也会注入防护。
 - 修复 sendBeacon 被自身 `Object.defineProperty` 保护层反向挡住的问题。
-- 新增 `test-web/` 恶意网页实验室，覆盖 XSS、SSRF、CORS、CSP、POST、srcdoc、
+- 新增内部恶意网页测试页（未随仓库发布），覆盖 XSS、SSRF、CORS、CSP、POST、srcdoc、
   剪贴板、摄像头/麦克风、WebRTC、Service Worker、WebSocket、sendBeacon、跳转等。
 - 复测：XSS、WebRTC、Service Worker、window.open、history、sendBeacon、
   SSRF、POST、srcdoc、data:、CSP 页面均按预期拦截或注入。
@@ -41,7 +41,7 @@
 - 日志补充「外部协议 / XSS / PCDN」类型。
 - 修复 lint 发现的 7 个 API/Manifest 错误；`lintDebug` 通过。
 - 伪装摄像头默认画面与设备标签去掉旧品牌名。
-- 生成新的 PKCS#12 签名密钥 `F:\apk\key\veilbrowser.p12`（alias `veilbrowser`）。
+- 生成新的 PKCS#12 签名密钥（alias `veilbrowser`），密钥只保存在本机。
 - 新签名与旧包不兼容，需要卸载旧版后安装。
 
 ### 自定义协议（1.2）

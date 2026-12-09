@@ -13,7 +13,7 @@
 - HTML 重写导致的 SSRF/CORS、CSP 丢失、POST/srcdoc/data: 注入缺失：
   已迁移到 `WebViewCompat.addDocumentStartJavaScript()`，`shouldInterceptRequest()` 返回 null。
 - sendBeacon 之前被自身的 `Object.defineProperty` 保护层挡住，已改为直接赋值并验证拦截。
-- 新增 `test-web/` 本地恶意网页实验室，完成首轮实测。
+- 新增内部恶意网页测试页（未随仓库发布），完成首轮实测。
 
 ## P0：安全 / 数据完整性 / 稳定性
 

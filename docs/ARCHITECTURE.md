@@ -165,13 +165,13 @@ MainActivity (WebView 浏览器)
 
 设置页按「隐私防护 / 浏览与跳转 / 网页安全 / 协议控制 / APK 安全 / 数据与关于」六组展示，协议语义与扩展方式见 `docs/SETTINGS.md`。
 
-## 9. 安全测试实验室
+## 9. 内部安全测试（不随仓库发布）
 
-`test-web/` 提供本地恶意网页实验室：
+维护者本地使用独立的测试页和 Python 服务，覆盖：
 
-- 8080：测试页、结果日志、beacon、POST、CSP；
-- 8081：假内网页，用于验证 SSRF/CORS；
-- `server.py` 只绑定 `127.0.0.1`，通过 `adb reverse` 供模拟器/真机访问；
-- 页面支持 `?autorun=1` 自动运行，结果写入 `test-web/test-results.log`。
+- XSS、clipboard、camera/mic、WebRTC、Service Worker、WebSocket、beacon
+- 跳转、history、外部协议、自定义协议
+- SSRF/CORS、srcdoc/data: iframe、POST、CSP
 
-最近一次验证见 `README.md` 的「安全测试」章节。
+测试工具、结果日志和截图只保留在本地 `_local/`，不进入仓库。仓库只保留
+安全结论和性能数据（`docs/PERFORMANCE.md`、`docs/KNOWN_ISSUES.md`）。

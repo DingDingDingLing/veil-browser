@@ -23,7 +23,9 @@ keystore.properties
 dist/
 _local/
 _backups/
-tools/andresguard/
+test-web/
+docs/screenshots/
+tools/
 *.apk
 *.aab
 *.ap_
