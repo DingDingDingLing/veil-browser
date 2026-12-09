@@ -1,0 +1,131 @@
+# 架构说明
+
+## 1. 总体结构
+
+单模块 Android 应用，包名 `com.secbrowser.app`，纯 Java 实现，没有引入 MVVM/Room/协程等额外框架。
+
+```text
+MainActivity (WebView 浏览器)
+ ├── JsGuard            注入到网页的 JS 防护层
+ ├── FakeMediaManager   摄像头/麦克风/上传伪装素材
+ ├── ClipboardFakeManager  剪贴板伪装文本池
+ ├── Prefs              SharedPreferences 设置中心
+ ├── BlockLog           本地行为日志（最多 500 条）
+ ├── DownloadManager    单例下载 + 扫描调度
+ │    ├── DownloadStore    下载记录持久化（SharedPreferences JSON）
+ │    ├── ApkScanner       清单/权限/资源/文本/Base64 检测
+ │    └── DexScanner       可选 dexlib2 DEX 分析
+ ├── SettingsActivity   动态构建设置页
+ ├── XssRuleManager     XSS 内置 + 自定义规则
+ ├── WhitelistActivity  域名白名单
+ └── GlobalApplication  崩溃捕获 + 熄屏清理
+```
+
+## 2. 页面加载与防护注入
+
+### 2.1 主文档早期注入
+
+`MainActivity.shouldInterceptRequest()` → `handleIntercept()`：
+
+1. 只处理 GET 的 http/https 请求。
+2. 自己用 `HttpURLConnection` 再请求一次，转发部分请求头和 Cookie。
+3. 只接受 200 + `text/html`，读取上限 2MB。
+4. 在 `<head>` / `<html>` 后插入 `JsGuard.buildScript(...)`。
+5. 以 `WebResourceResponse` 返回改写后的 HTML。
+
+这条链路的问题是：会拦截页面内的 `fetch`/XHR（不只是主文档）、丢失原始响应头/CSP、强制 `Access-Control-Allow-Origin: *`，存在 SSRF 与兼容性风险。详见 `docs/KNOWN_ISSUES.md`。
+
+### 2.2 页面完成后的兜底注入
+
+`onPageFinished()` → `injectGuard()` → `evaluateJavascript(...)`，与早期注入共用同一份脚本，脚本内部用 `window.__sbGuard` 防重复执行。
+
+### 2.3 JsGuard 的层次
+
+`JsGuard.SCRIPT` 按层组织：
+
+1. `navigator.clipboard` 代理
+2. `Clipboard.prototype`
+3. `document.execCommand`
+4. `dispatchEvent`
+5. `ClipboardEvent`
+6. `window.clipboardData`
+7. copy/cut/paste 事件隔离
+8. `addEventListener` 拦截
+9. `oncopy/oncut/onpaste`
+10. `Object.defineProperty` 保护
+11. `contentEditable`
+12. `queryCommandSupported/Enabled`
+13. `window.open`
+14. 摄像头/麦克风（`MEDIA_PART1`）
+15. `history.pushState/replaceState` 返回劫持
+16. XSS 规则（innerHTML/insertAdjacentHTML/document.write/eval/Function/setTimeout）
+17. PCDN（WebRTC / Service Worker / WebSocket / magnet / sendBeacon）
+
+页面通过 `window.SecBrowserBridge.onBlocked(type, detail)` 回传日志；跨域 iframe 用 `postMessage` 转给顶层。
+
+## 3. 摄像头/麦克风/上传伪装
+
+素材目录固定为 `/storage/emulated/0/secbrowser/`：
+
+- `camera.jpg|png|webp|gif|bmp|mp4|webm|mkv|3gp|mov`
+- `mic.mp3|m4a|aac|wav|ogg|opus|flac|mp4`
+- `upload.*`
+- `js_clipboard.txt`：剪贴板伪装文本池，一行一条
+
+`FakeMediaManager` 负责查找、读文件、转 Base64；`JsGuard` 在页面里用 Canvas/`captureStream`、WebAudio 构造假的 `MediaStream`。当前做法会把完整 Base64 拼进 JS，大文件有内存风险（见已知问题）。
+
+## 4. 下载与检测流程
+
+```text
+网页触发 DownloadListener
+  → 只接受 .apk
+  → DownloadManager.start()
+  → 下载到 files/apk_sandbox/<uuid>_<name>
+  → HttpURLConnection + Range 续传
+  → 下载完成
+  → ApkScanner.scan()
+      ├── PackageManager 解析清单/权限/组件
+      ├── 扫描 resources.arsc、res/values、assets、res/raw
+      ├── 文本关键词 + Base64 解码检测
+      └── 可选 DexScanner（dexlib2）
+  → DownloadItem 持久化
+  → DownloadActivity 展示结果
+  → FileProvider + ACTION_INSTALL_PACKAGE 安装
+```
+
+评分规则：`score >= 60` 高危，`>= 30` 可疑，其余安全。
+
+## 5. 数据存储
+
+| 数据 | 位置 | 说明 |
+|---|---|---|
+| 设置/白名单/规则开关 | `SharedPreferences: sec_browser_prefs` | `Prefs` |
+| 下载记录 | `SharedPreferences: sec_browser_downloads` | JSON 数组 |
+| 行为日志 | `SharedPreferences: block_logs` | 最多 500 条 |
+| XSS 自定义规则 | `SharedPreferences: xss_rules` | JSON |
+| 下载的 APK | `files/apk_sandbox/` | 应用私有目录 |
+| 伪装素材 | `/storage/emulated/0/secbrowser/` | 外部存储 |
+| 崩溃日志 | `getExternalCacheDir()/crash` | 外部缓存 |
+
+## 6. 线程模型
+
+- 下载：每条任务一个 `Thread`，进度通过主线程 Handler 回调。
+- 扫描：直接运行在下载线程中，没有独立取消机制。
+- UI 刷新：`DownloadManager.notifyChanged()` 主线程回调 + `DownloadActivity` 500ms 轮询。
+- 日志/配置：SharedPreferences，主线程读写。
+
+并发与性能问题详见 `docs/KNOWN_ISSUES.md`。
+
+## 7. 关键文件索引
+
+| 文件 | 职责 |
+|---|---|
+| `MainActivity.java` | WebView 配置、导航拦截、注入、下载入口 |
+| `JsGuard.java` | 全部网页侧防护脚本 |
+| `Prefs.java` | 设置项与白名单 |
+| `FakeMediaManager.java` | 伪装素材读取与上传 URI |
+| `DownloadManager.java` | 下载、续传、扫描调度 |
+| `ApkScanner.java` | APK 静态检测 |
+| `DexScanner.java` | DEX 深度检测 |
+| `SettingsActivity.java` | 设置页 |
+| `GlobalApplication.java` | 崩溃捕获、熄屏清理 |

@@ -1,0 +1,139 @@
+# VeilBrowser（隐幕浏览器）
+
+VeilBrowser 是一个基于 Android WebView 的隐私优先浏览器，重点做四件事：
+
+- **网页行为防护**：剪贴板、摄像头、麦克风、文件上传、跳转、返回键劫持、XSS、PCDN 盗用。
+- **APK 下载与检测**：只允许下载 APK 到应用私有目录，下载完成后做权限、组件、资源、DEX 静态检测。
+- **隐私保护**：无痕浏览、禁止截屏、进入应用静音、可选伪装素材。
+- **本地运行**：没有账号、没有云端上传，所有规则和日志都在本机。
+
+> 命名说明：产品名从 `SecBrowser` 调整为 `VeilBrowser`（中文显示名「隐幕浏览器」）。
+> 为兼容已安装用户，`applicationId` 仍为 `com.secbrowser.app`，运行期数据目录
+> `/storage/emulated/0/secbrowser/` 也保持不变，后续如需彻底改名会单独做数据迁移。
+
+> 当前状态：目录、构建配置、产品命名已整理；设置页与协议控制正在重构。
+> 已知问题请先看 `docs/KNOWN_ISSUES.md`。
+
+## 仓库
+
+- GitHub（**Private**）：<https://github.com/DingDingDingLing/veil-browser>
+- 默认保持私有；只有项目所有者明确同意后才改为公开。
+
+## 主要功能
+
+| 模块 | 说明 |
+|---|---|
+| 浏览器 | WebView + 悬浮顶/底栏、音量键显隐、刘海与键盘适配、无痕模式 |
+| 剪贴板 | 读取/写入分别支持「拦截 · 伪装 · 放行」 |
+| 摄像头/麦克风 | 三态保护；伪装模式读取 `/storage/emulated/0/secbrowser/camera.*`、`mic.*` |
+| 文件上传 | 三态保护；伪装模式返回 `upload.*` |
+| 跳转防护 | 拦截/询问/放行三档，并支持协议白名单（http/https/ws/wss） |
+| 网页注入防护 | 剪贴板、历史劫持、XSS 规则、WebRTC、Service Worker、WebSocket、WebTorrent、sendBeacon |
+| APK 检测 | 权限、组件、assets/raw 文本、Base64 解码、可选 dexlib2 DEX 分析 |
+| 日志 | 最多 500 条本地记录，支持按放行/拦截筛选 |
+| 规则管理 | 内置 + 自定义 XSS 规则；自定义 DEX 危险 API 规则；域名白名单 |
+
+## 工程结构
+
+```text
+VeilBrowser/
+├── app/
+│   ├── build.gradle                 # 应用模块配置（含可选 release 签名）
+│   ├── proguard-rules.pro
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/com/secbrowser/app/ # 29 个 Java 源文件
+│       └── res/                     # 布局、drawable、主题、图标
+├── docs/
+│   ├── ARCHITECTURE.md              # 架构与关键流程
+│   └── KNOWN_ISSUES.md              # 已识别的问题与改进路线
+├── dist/                            # 预编译 APK（不参与源码构建）
+├── gradle/wrapper/                  # Gradle Wrapper（jar 已补齐）
+├── tools/
+│   ├── andresguard/                 # 旧的资源混淆配置（当前未接入 Gradle）
+│   └── backup.ps1                   # 改代码前的备份脚本
+├── build.gradle                     # 根构建脚本
+├── settings.gradle
+├── gradle.properties
+├── keystore.properties.example      # 签名配置模板
+├── gradlew / gradlew.bat
+├── local.properties                 # 本机 SDK 路径（不提交）
+└── README.md
+```
+
+## 环境要求
+
+- JDK 17（AGP 8.1 要求）
+- Android SDK Platform 34 + Build-Tools
+- Gradle 8.2（Wrapper 已配置，首次构建需要联网下载/校验发行版）
+
+## 构建
+
+```powershell
+# 调试包
+.\gradlew.bat assembleDebug
+
+# 发布包（未配置签名时输出未签名 APK）
+.\gradlew.bat assembleRelease
+```
+
+> 如果本机 `~\.gradle\wrapper\dists` 里的 Gradle 发行版损坏，删除对应版本目录后重新执行即可：
+> `Remove-Item -Recurse "$env:USERPROFILE\.gradle\wrapper\dists\gradle-8.2-bin"`
+
+### 本机构建状态（2026-12-08）
+
+- Gradle 8.2（腾讯云镜像） + JDK 17 已验证
+- `assembleDebug`：成功，产物约 6.91 MB
+- `assembleRelease`：成功（未配置签名，输出 `app-release-unsigned.apk`，约 5.55 MB）
+- Android SDK：已安装 `platforms;android-34`、`build-tools;33.0.1`、command-line tools
+
+本机曾出现 `.gradle` 缓存与 wrapper jar 被 `00` 填充的损坏，已做如下处理（不影响源码）：
+
+- 损坏的 `~/.gradle/caches` 已整体改名为 `caches_corrupt_20261208`，Gradle 已重新生成缓存；
+- 全局 `~/.gradle/gradle.properties` 中失效的代理配置已注释，备份为 `gradle.properties.bak_20261208`；
+- 项目通过 `systemProp.http.nonProxyHosts=*` 强制直连，使用 `settings.gradle` 里的阿里云 Maven 镜像。
+
+## 签名
+
+真实密钥库在工程外：`F:\apk\key\key`（PKCS#12）。工程内不保存密钥和密码。
+
+1. 复制模板：
+   ```powershell
+   Copy-Item .\keystore.properties.example .\keystore.properties
+   ```
+2. 填写 `storePassword`、`keyAlias`、`keyPassword`。
+3. 或者使用环境变量（适合 CI）：
+   ```powershell
+   $env:SB_STORE_PASSWORD = "..."
+   $env:SB_KEY_ALIAS      = "..."
+   $env:SB_KEY_PASSWORD   = "..."
+   ```
+
+`keystore.properties`、`*.jks`、`*.keystore`、`*.p12` 都已被 `.gitignore` 排除。没有提供凭据时，`assembleRelease` 仍可执行，但产物是未签名 APK。
+
+## 备份（每次改代码前必须执行）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\backup.ps1 -Label before-xxx
+```
+
+- 默认备份到 `F:\apk\_backups\VeilBrowser_<时间戳>_<标签>.zip`
+- 默认排除 `.gradle/`、`build/`、`.idea/`、`dist/`
+- 需要同时备份 `dist/` 里的 APK 时加 `-IncludeDist`
+- 改名前的历史备份仍以 `SecBrowser_` 开头，例如
+  `F:\apk\_backups\SecBrowser_20261208_185948_pre_cleanup.zip`
+
+## 预编译产物
+
+`dist/` 中保留了历史 APK，便于对比和回滚（文件名沿用改名前的 `SecBrowser`）：
+
+- `SecBrowser-1.0-release.apk`：2026-10-09 的 release 包（已外部签名）
+- `SecBrowser-1.0-debug-20261130.apk`：2026-11-30 的 debug 包
+- `SecBrowser-1.0-debug-20261208.apk`：整理后验证编译通过的 debug 包
+
+## 版本
+
+- applicationId：`com.secbrowser.app`
+- versionName：`1.0`
+- versionCode：`1`
+- minSdk 21 / targetSdk 34 / compileSdk 34

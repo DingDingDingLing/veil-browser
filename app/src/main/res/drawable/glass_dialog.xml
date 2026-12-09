@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗玻璃底：更高的不透明度，保证可读性 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp"/>
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFFFFF"
+                android:centerColor="#FAFFFFFF"
+                android:endColor="#F0F6FAFF"/>
+            <stroke
+                android:width="1dp"
+                android:color="#FFFFFFFF"/>
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp"/>
+            <gradient
+                android:angle="270"
+                android:startColor="#66FFFFFF"
+                android:centerY="0.22"
+                android:centerColor="#14FFFFFF"
+                android:endColor="#00FFFFFF"/>
+        </shape>
+    </item>
+
+</layer-list>

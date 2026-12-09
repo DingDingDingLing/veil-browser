@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sb_primary">#2F6BFF</color>
+    <color name="sb_primary_dark">#1E4FD8</color>
+    <color name="sb_primary_light">#DCE8FF</color>
+    <color name="sb_primary_ripple">#332F6BFF</color>
+
+    <!-- 液态玻璃辅助色 -->
+    <color name="sb_accent">#00BFAE</color>
+    <color name="sb_accent_violet">#8A6CFF</color>
+
+    <color name="sb_bg">#EEF4FE</color>
+    <color name="sb_card">#E6FFFFFF</color>
+    <color name="sb_glass_surface">#F7FFFFFF</color>
+    <color name="sb_divider">#1A203A66</color>
+
+    <color name="sb_text">#101C33</color>
+    <color name="sb_text_secondary">#46587A</color>
+    <color name="sb_text_hint">#7F8DA6</color>
+
+    <color name="sb_ink">#101C33</color>
+    <color name="sb_ink_soft">#46587A</color>
+    <color name="sb_ink_mute">#7F8DA6</color>
+    <color name="sb_glass_line">#D9FFFFFF</color>
+    <color name="sb_glass_tint">#B8FFFFFF</color>
+    <color name="sb_glass_tint_soft">#8CFFFFFF</color>
+    <color name="sb_icon_tint">#33456B</color>
+
+    <color name="sb_ripple">#1F2F6BFF</color>
+    <color name="sb_ripple_dark">#1F000000</color>
+
+    <color name="sb_danger">#E5484D</color>
+    <color name="sb_danger_ripple">#33E5484D</color>
+    <color name="sb_warning">#F5A623</color>
+    <color name="sb_safe">#12A87A</color>
+
+    <color name="sb_dialog_bg">#FAFFFFFF</color>
+    <color name="sb_dialog_text">#101C33</color>
+</resources>

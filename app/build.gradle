@@ -1,0 +1,78 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ---------------------------------------------------------------------------
+// Optional release signing.
+//
+// The keystore is intentionally kept outside the project (..\key\key).
+// Provide credentials either in keystore.properties (ignored by git) or via
+// the SB_STORE_PASSWORD / SB_KEY_ALIAS / SB_KEY_PASSWORD environment variables.
+// Without credentials assembleRelease still succeeds, but produces an
+// unsigned APK.
+// ---------------------------------------------------------------------------
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def signingStoreFile = keystoreProperties['storeFile'] ?: '../key/key'
+def signingStorePassword = keystoreProperties['storePassword'] ?: System.getenv('SB_STORE_PASSWORD')
+def signingKeyAlias = keystoreProperties['keyAlias'] ?: System.getenv('SB_KEY_ALIAS')
+def signingKeyPassword = keystoreProperties['keyPassword'] ?: System.getenv('SB_KEY_PASSWORD')
+def hasSigningConfig = signingStorePassword && signingKeyAlias && signingKeyPassword
+        && rootProject.file(signingStoreFile).exists()
+
+if (!hasSigningConfig) {
+    logger.lifecycle('SecBrowser: release signing is not configured; assembleRelease will produce an unsigned APK.')
+}
+
+android {
+    namespace 'com.secbrowser.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.secbrowser.app"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (hasSigningConfig) {
+                storeFile rootProject.file(signingStoreFile)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasSigningConfig) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'org.smali:dexlib2:2.5.2'
+}

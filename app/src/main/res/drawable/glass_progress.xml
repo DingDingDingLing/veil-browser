@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 玻璃进度条：半透明轨道 + 蓝青渐变进度 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="100dp"/>
+            <solid android:color="#2E2F6BFF"/>
+        </shape>
+    </item>
+
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="100dp"/>
+                <gradient
+                    android:angle="0"
+                    android:startColor="#FF2F6BFF"
+                    android:centerColor="#FF5B8CFF"
+                    android:endColor="#FF00BFAE"/>
+            </shape>
+        </clip>
+    </item>
+
+</layer-list>

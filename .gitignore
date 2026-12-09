@@ -1,0 +1,34 @@
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.hprof
+captures/
+
+# Gradle / build output
+.gradle/
+build/
+local.properties
+
+# Keep the Gradle wrapper jar even though it is a binary
+!gradle/wrapper/gradle-wrapper.jar
+
+# Signing secrets (the actual keystore lives outside the repo at ../key/key)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Release artifacts
+dist/*.apk
+dist/*.aab
+dist/*.ap_
+dist/*.zip
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Local backup archives
+*.zip

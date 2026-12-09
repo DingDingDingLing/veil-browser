@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="16dp"
+    android:background="@drawable/sb_bg_card">
+
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="2dp"
+        android:padding="2dp"
+        android:src="@drawable/ic_dl_download"/>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginLeft="14dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/sb_ink"
+            android:singleLine="true"
+            android:ellipsize="middle"
+            android:text="文件名"/>
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="10dp"
+            android:max="100"
+            android:progressDrawable="@drawable/glass_progress"/>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="12sp"
+            android:textColor="@color/sb_ink_soft"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="状态"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_action"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="38dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:textSize="13sp"
+                android:text="暂停"
+                android:textColor="@color/sb_ink"
+                android:textAllCaps="false"
+                android:background="@drawable/glass_btn_soft"
+                app:backgroundTint="@null"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_delete"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginLeft="8dp"
+                android:minHeight="38dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:textSize="13sp"
+                android:textColor="@color/sb_danger"
+                android:text="删除"
+                android:textAllCaps="false"
+                android:background="@drawable/glass_btn_soft"
+                app:backgroundTint="@null"/>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btn_detail"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginLeft="8dp"
+                android:minHeight="38dp"
+                android:paddingLeft="4dp"
+                android:paddingRight="4dp"
+                android:textSize="13sp"
+                android:textColor="@color/sb_primary"
+                android:text="详情"
+                android:textAllCaps="false"
+                android:background="@drawable/glass_btn_soft"
+                app:backgroundTint="@null"
+                android:visibility="gone"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

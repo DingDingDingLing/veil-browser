@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sb_bg">
+
+    <com.secbrowser.app.AmbientBackdropView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+
+    <com.secbrowser.app.ScrollWebView
+        android:id="@+id/webview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+
+    <ProgressBar
+        android:id="@+id/progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_gravity="top"
+        android:max="100"
+        android:progressDrawable="@drawable/glass_progress"
+        android:visibility="gone"/>
+
+    <LinearLayout
+        android:id="@+id/top_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="10dp"
+        android:layout_marginRight="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/glass_bar"
+        android:elevation="10dp"
+        android:padding="6dp">
+
+        <ImageView
+            android:id="@+id/downloads"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_ui_download"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="downloads"/>
+
+        <ImageView
+            android:id="@+id/logo"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginLeft="4dp"
+            android:padding="5dp"
+            android:src="@mipmap/ic_launcher"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="log"/>
+
+        <ImageView
+            android:id="@+id/settings"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginLeft="4dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_ui_settings"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="settings"/>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginLeft="10dp"
+        android:layout_marginRight="10dp"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/glass_bar"
+        android:elevation="10dp"
+        android:padding="6dp">
+
+        <EditText
+            android:id="@+id/url_bar"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:singleLine="true"
+            android:hint="输入网址或搜索内容"
+            android:imeOptions="actionGo"
+            android:inputType="textUri"
+            android:textSize="14sp"
+            android:textColor="@color/sb_ink"
+            android:textColorHint="@color/sb_text_hint"
+            android:background="@drawable/sb_bg_input"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"/>
+
+        <TextView
+            android:id="@+id/btn_go"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginLeft="8dp"
+            android:gravity="center"
+            android:minWidth="76dp"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:text="前往"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/glass_btn_primary"/>
+
+    </LinearLayout>
+
+</FrameLayout>

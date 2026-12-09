@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sb_bg">
+
+    <com.secbrowser.app.AmbientBackdropView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="20dp"
+            android:paddingRight="12dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                style="@style/SbPageTitle"
+                android:text="浏览记录"/>
+
+            <TextView
+                android:id="@+id/btn_filter"
+                style="@style/SbChip"
+                android:text="筛选 ▼"/>
+
+            <TextView
+                android:id="@+id/btn_whitelist"
+                style="@style/SbChip"
+                android:layout_marginLeft="8dp"
+                android:text="白名单"/>
+
+            <TextView
+                android:id="@+id/btn_clear"
+                style="@style/SbChipDanger"
+                android:layout_marginLeft="8dp"
+                android:text="清空"/>
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/filter_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="16dp"
+            android:layout_marginRight="16dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/glass_bar"
+            android:padding="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/filter_all"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="全部"
+                android:textSize="13sp"
+                android:textColor="#FFFFFF"
+                android:background="@drawable/sb_bg_tag_blue"/>
+
+            <TextView
+                android:id="@+id/filter_allow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="仅浏览"
+                android:textSize="13sp"
+                android:textColor="@color/sb_ink_soft"
+                android:background="@drawable/sb_bg_tag_grey"/>
+
+            <TextView
+                android:id="@+id/filter_block"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
+                android:text="仅拦截"
+                android:textSize="13sp"
+                android:textColor="@color/sb_ink_soft"
+                android:background="@drawable/sb_bg_tag_grey"/>
+
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
+
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@android:color/transparent"
+                android:dividerHeight="10dp"
+                android:scrollbars="none"
+                android:clipToPadding="false"/>
+
+            <TextView
+                android:id="@+id/empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="暂无记录"
+                android:textColor="@color/sb_text_hint"
+                android:textSize="14sp"
+                android:visibility="gone"/>
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+</FrameLayout>
