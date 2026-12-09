@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean mExternalDialogShowing = false;
     private ScriptHandler mDocStartScript;
     private boolean mDocStartActive = false;
+    private String mGuardSignature;
     private int mTopHiddenX = 0;
     private int mBottomHiddenY = 0;
     private int mKeyboardOffset = 0;
@@ -276,11 +277,15 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         ScreenshotGuard.apply(this);
         muteSoundIfNeeded();
-        // 设置可能刚从 SettingsActivity 改过，刷新 document-start 脚本，
-        // 并对当前页面做一次兜底注入。
-        installDocumentStartScript();
-        if (mWebView != null && mWebView.getUrl() != null) {
-            injectGuard(mWebView);
+        // 只有设置/素材发生变化时才重建并重新注入，避免每次 onResume
+        // 重复构造包含 Base64 伪装素材的巨大脚本。
+        String sig = buildGuardSignature();
+        boolean changed = !mDocStartActive || !sig.equals(mGuardSignature);
+        if (changed) {
+            installDocumentStartScript(false);
+            if (mWebView != null && mWebView.getUrl() != null) {
+                injectGuard(mWebView);
+            }
         }
     }
 
@@ -728,7 +733,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        installDocumentStartScript();
+        installDocumentStartScript(true);
     }
 
     // ---------------- 浏览记录 ----------------
@@ -1022,8 +1027,37 @@ public class MainActivity extends AppCompatActivity {
      * 相比旧版重写 HTML，它不会丢 CSP/响应头，也不会把 WebView 变成 SSRF 代理，
      * 且对 POST、iframe、srcdoc 等文档同样生效。
      */
-    private void installDocumentStartScript() {
+    /** 只包含轻量设置/文件 stat，不读取 Base64 内容。 */
+    private String buildGuardSignature() {
+        StringBuilder b = new StringBuilder(160);
+        b.append(Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_READ, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_WRITE, true)).append('|');
+        b.append(Prefs.getCameraMode(this)).append('|');
+        b.append(Prefs.getMicMode(this)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_CLIPBOARD_STRICT, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_HISTORY, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_XSS, true)).append('|');
+        b.append(Prefs.getClipboardReadMode(this)).append('|');
+        b.append(Prefs.getClipboardWriteMode(this)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_WEBRTC, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_SERVICE_WORKER, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_WEBSOCKET, false)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_WEBTORRENT, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.GUARD_SEND_BEACON, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.PROTO_HTTP, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.PROTO_HTTPS, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.PROTO_WS, true)).append('|');
+        b.append(Prefs.getBool(this, Prefs.PROTO_WSS, true)).append('|');
+        b.append(XssRuleManager.buildRulesJson(this).hashCode()).append('|');
+        b.append(FakeMediaManager.mediaSignature()).append('|');
+        b.append(ClipboardFakeManager.signature());
+        return b.toString();
+    }
+
+    private void installDocumentStartScript(boolean force) {
         if (mWebView == null) return;
+        String sig = buildGuardSignature();
+        if (!force && mDocStartActive && sig.equals(mGuardSignature)) return;
         try {
             if (mDocStartScript != null) {
                 mDocStartScript.remove();
@@ -1032,7 +1066,9 @@ public class MainActivity extends AppCompatActivity {
             mDocStartScript = WebViewCompat.addDocumentStartJavaScript(
                 mWebView, buildGuardScript(), Collections.singleton("*"));
             mDocStartActive = mDocStartScript != null;
-            if (!mDocStartActive) {
+            if (mDocStartActive) {
+                mGuardSignature = sig;
+            } else {
                 record("error", "document-start 注入不可用，使用页面完成回退");
             }
         } catch (Throwable t) {
@@ -1164,15 +1200,29 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         try {
+            if (mDocStartScript != null) {
+                try { mDocStartScript.remove(); } catch (Throwable ignored) {}
+                mDocStartScript = null;
+            }
+        } catch (Throwable ignored) {}
+
+        try {
             if (mWebView != null) {
-                mWebView.loadUrl("about:blank");
-                mWebView.stopLoading();
-                mWebView.clearHistory();
-                try { mWebView.clearCache(true); } catch (Throwable ignored) {}
+                try { mWebView.stopLoading(); } catch (Throwable ignored) {}
+                try { mWebView.setWebChromeClient(null); } catch (Throwable ignored) {}
+                try { mWebView.setWebViewClient(null); } catch (Throwable ignored) {}
+                try { mWebView.removeJavascriptInterface("SecBrowserBridge"); }
+                catch (Throwable ignored) {}
+                try { mWebView.loadUrl("about:blank"); } catch (Throwable ignored) {}
+                try { mWebView.clearHistory(); } catch (Throwable ignored) {}
                 mWebView.destroy();
                 mWebView = null;
             }
         } catch (Throwable ignored) {}
+
+        // 移除延迟返回检查等回调，避免 Activity 销毁后仍被 Handler 引用。
+        mHandler.removeCallbacksAndMessages(null);
+        mGuardSignature = null;
 
         try { IncognitoManager.clearCookies(); } catch (Throwable ignored) {}
 

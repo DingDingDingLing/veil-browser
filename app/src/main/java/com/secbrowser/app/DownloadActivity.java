@@ -26,6 +26,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DownloadActivity extends Activity implements DownloadManager.Listener {
@@ -36,7 +37,6 @@ public class DownloadActivity extends Activity implements DownloadManager.Listen
     private TextView mEmpty;
     private DownloadAdapter mAdapter;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-    private Runnable mRefreshRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,19 +66,12 @@ public class DownloadActivity extends Activity implements DownloadManager.Listen
             }
         });
 
-        mRefreshRunnable = new Runnable() {
-            @Override public void run() {
-                mAdapter.notifyDataSetChanged();
-                mHandler.postDelayed(this, 500);
-            }
-        };
-        mHandler.postDelayed(mRefreshRunnable, 500);
     }
 
     @Override
     protected void onDestroy() {
         DownloadManager.get().removeListener(this);
-        mHandler.removeCallbacks(mRefreshRunnable);
+        mHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
 
@@ -101,6 +94,7 @@ public class DownloadActivity extends Activity implements DownloadManager.Listen
     }
 
     private void refresh() {
+        mAdapter.setItems(DownloadManager.get().getItems());
         mAdapter.notifyDataSetChanged();
         if (mAdapter.getCount() == 0) {
             mEmpty.setVisibility(View.VISIBLE);
@@ -322,17 +316,19 @@ public class DownloadActivity extends Activity implements DownloadManager.Listen
 
     private class DownloadAdapter extends BaseAdapter {
 
-        private List<DownloadItem> items() {
-            return DownloadManager.get().getItems();
+        private List<DownloadItem> mItems = new ArrayList<DownloadItem>();
+
+        void setItems(List<DownloadItem> items) {
+            mItems = items == null ? new ArrayList<DownloadItem>() : items;
         }
 
-        @Override public int getCount() { return items().size(); }
-        @Override public Object getItem(int p) { return items().get(p); }
+        @Override public int getCount() { return mItems.size(); }
+        @Override public Object getItem(int p) { return mItems.get(p); }
         @Override public long getItemId(int p) { return p; }
 
         @Override
         public View getView(int position, View cv, ViewGroup parent) {
-            final DownloadItem d = items().get(position);
+            final DownloadItem d = mItems.get(position);
 
             if (cv == null) {
                 cv = LayoutInflater.from(DownloadActivity.this)

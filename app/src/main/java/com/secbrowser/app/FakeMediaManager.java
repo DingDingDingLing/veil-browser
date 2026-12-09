@@ -237,6 +237,14 @@ public class FakeMediaManager {
     }
 
     /** 返回纯 Base64（不含 data: 前缀），没有素材或超过大小上限时返回空串。 */
+    /** 轻量签名：只 stat 文件，不读取/编码内容。用于判断防护脚本是否需要重建。 */
+    public static String mediaSignature() {
+        File cam = findCamera();
+        File mic = findMic();
+        return (cam == null ? "-" : cam.length() + ":" + cam.lastModified())
+            + "|" + (mic == null ? "-" : mic.length() + ":" + mic.lastModified());
+    }
+
     public static String cameraBase64() {
         File f = findCamera();
         if (f == null) return "";

@@ -39,6 +39,16 @@ public class ClipboardFakeManager {
         return DIR_PATH;
     }
 
+    /** 轻量签名：只 stat 文件，用于判断防护脚本是否需要重建。 */
+    public static String signature() {
+        try {
+            File f = new File(FILE_PATH);
+            return f.exists() ? (f.length() + ":" + f.lastModified()) : "-";
+        } catch (Throwable t) {
+            return "-";
+        }
+    }
+
     // 检查是否有"所有文件访问"权限
     public static boolean hasStoragePermission(Context ctx) {
         try {

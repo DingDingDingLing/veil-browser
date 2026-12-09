@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -389,15 +390,28 @@ public class ApkScanner {
         } catch (Throwable ignored) {}
     }
 
+    /** Boyer-Moore-Horspool，避免对每个关键词做 O(n*m) 朴素扫描。 */
     private static boolean contains(byte[] data, byte[] sub) {
-        if (sub.length == 0 || data.length < sub.length) return false;
-        int last = data.length - sub.length;
-        for (int i = 0; i <= last; i++) {
-            boolean ok = true;
-            for (int j = 0; j < sub.length; j++) {
-                if (data[i + j] != sub[j]) { ok = false; break; }
+        int n = data.length;
+        int m = sub.length;
+        if (m == 0 || n < m) return false;
+
+        int[] skip = new int[256];
+        Arrays.fill(skip, m);
+        for (int i = 0; i < m - 1; i++) {
+            skip[sub[i] & 0xff] = m - 1 - i;
+        }
+
+        int i = m - 1;
+        while (i < n) {
+            int j = m - 1;
+            int k = i;
+            while (j >= 0 && data[k] == sub[j]) {
+                j--;
+                k--;
             }
-            if (ok) return true;
+            if (j < 0) return true;
+            i += skip[data[i] & 0xff];
         }
         return false;
     }

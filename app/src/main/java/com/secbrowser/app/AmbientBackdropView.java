@@ -11,7 +11,7 @@ import android.view.View;
 
 /**
  * 液态背景：多色柔光团缓慢漂移，为上层玻璃面板提供"被折射"的底色。
- * 纯 Canvas 绘制，minSdk 21 可用，25fps 低频刷新以降低功耗。
+ * 纯 Canvas 绘制，minSdk 21 可用，20fps 低频刷新以降低功耗。
  */
 public class AmbientBackdropView extends View {
 
@@ -36,10 +36,10 @@ public class AmbientBackdropView extends View {
         @Override
         public void run() {
             if (!mRunning) return;
-            mPhase += 0.0022f;
+            mPhase += 0.0018f;
             if (mPhase > 1000f) mPhase = 0f;
             invalidate();
-            postDelayed(this, 40L);
+            postDelayed(this, 50L);
         }
     };
 

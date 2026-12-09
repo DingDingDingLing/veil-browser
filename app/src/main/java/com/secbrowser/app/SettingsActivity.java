@@ -25,6 +25,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private LinearLayout mContainer;
     private ScrollView mScroll;
+    private boolean mFirstResume = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -801,6 +802,11 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         ScreenshotGuard.apply(this);
+        // onCreate 已经 buildAll；首次 onResume 不再重复整页重建。
+        if (mFirstResume) {
+            mFirstResume = false;
+            return;
+        }
         rebuild();
     }
 

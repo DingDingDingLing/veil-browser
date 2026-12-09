@@ -11,6 +11,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 public class BlockLog {
 
@@ -71,18 +74,70 @@ public class BlockLog {
     private static final String KEY_LOGS = "logs";
     private static final int MAX_LOGS = 500;
 
-    public static synchronized void add(Context ctx, BlockLog log) {
-        try {
-            List<BlockLog> list = load(ctx);
+    private static final Object LOCK = new Object();
+    private static List<BlockLog> sCache;
+    private static final ExecutorService sWriter =
+        Executors.newSingleThreadExecutor(new ThreadFactory() {
+            @Override public Thread newThread(Runnable r) {
+                Thread t = new Thread(r, "BlockLogWriter");
+                t.setDaemon(true);
+                return t;
+            }
+        });
+
+    /** 内存中插入，JSON 序列化/落盘放到后台线程，避免阻塞页面加载和点击。 */
+    public static void add(Context ctx, BlockLog log) {
+        final Context app = ctx.getApplicationContext();
+        final List<BlockLog> snapshot;
+        synchronized (LOCK) {
+            List<BlockLog> list = cacheLocked(ctx);
             list.add(0, log);
             while (list.size() > MAX_LOGS) {
                 list.remove(list.size() - 1);
             }
-            save(ctx, list);
-        } catch (Throwable ignored) {}
+            snapshot = new ArrayList<BlockLog>(list);
+        }
+        sWriter.execute(new Runnable() {
+            @Override public void run() { write(app, snapshot); }
+        });
     }
 
-    public static synchronized List<BlockLog> load(Context ctx) {
+    public static List<BlockLog> load(Context ctx) {
+        synchronized (LOCK) {
+            return new ArrayList<BlockLog>(cacheLocked(ctx));
+        }
+    }
+
+    public static void save(Context ctx, List<BlockLog> list) {
+        final Context app = ctx.getApplicationContext();
+        final List<BlockLog> copy = new ArrayList<BlockLog>();
+        if (list != null) copy.addAll(list);
+        synchronized (LOCK) {
+            sCache = copy;
+        }
+        sWriter.execute(new Runnable() {
+            @Override public void run() { write(app, copy); }
+        });
+    }
+
+    public static void clear(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        synchronized (LOCK) {
+            sCache = new ArrayList<BlockLog>();
+        }
+        sWriter.execute(new Runnable() {
+            @Override public void run() {
+                write(app, new ArrayList<BlockLog>());
+            }
+        });
+    }
+
+    private static List<BlockLog> cacheLocked(Context ctx) {
+        if (sCache == null) sCache = read(ctx);
+        return sCache;
+    }
+
+    private static List<BlockLog> read(Context ctx) {
         List<BlockLog> list = new ArrayList<BlockLog>();
         try {
             SharedPreferences sp = ctx.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE);
@@ -102,7 +157,7 @@ public class BlockLog {
         return list;
     }
 
-    public static synchronized void save(Context ctx, List<BlockLog> list) {
+    private static void write(Context ctx, List<BlockLog> list) {
         try {
             JSONArray arr = new JSONArray();
             for (BlockLog log : list) {
@@ -116,13 +171,6 @@ public class BlockLog {
             }
             SharedPreferences sp = ctx.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE);
             sp.edit().putString(KEY_LOGS, arr.toString()).apply();
-        } catch (Throwable ignored) {}
-    }
-
-    public static synchronized void clear(Context ctx) {
-        try {
-            SharedPreferences sp = ctx.getSharedPreferences(SP_NAME, Context.MODE_PRIVATE);
-            sp.edit().putString(KEY_LOGS, "[]").apply();
         } catch (Throwable ignored) {}
     }
 }
