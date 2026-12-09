@@ -148,6 +148,6 @@ VeilBrowser/
 ## 版本
 
 - applicationId：`com.secbrowser.app`
-- versionName：`1.2.1`
-- versionCode：`4`
+- versionName：`1.0`
+- versionCode：`1`
 - minSdk 21 / targetSdk 34 / compileSdk 34
